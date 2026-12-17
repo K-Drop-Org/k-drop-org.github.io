@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" href="icon.png">
-<title>K Drop — политика конфиденциальности</title>
+<title>K Drop — политика конфиденциальности / Privacy Policy</title>
 <style>
 body{margin:0;background:#000;color:#e5e5e5;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6}
 main{max-width:680px;margin:0 auto;padding:32px 20px 48px}
 h1{font-size:26px;color:#fff;margin:0 0 4px}h2{font-size:18px;color:#fff;margin:28px 0 8px}
-p,li{color:#b5b5b5}a{color:#fff}.d{color:#6b6b6b;font-size:14px}
+p,li{color:#b5b5b5}a{color:#fff}.d{color:#6b6b6b;font-size:14px}hr{border:0;border-top:1px solid #282828;margin:40px 0}
 </style>
 </head>
 <body>
@@ -17,33 +17,37 @@ p,li{color:#b5b5b5}a{color:#fff}.d{color:#6b6b6b;font-size:14px}
 <h1>Политика конфиденциальности K Drop</h1>
 <p class="d">Действует с 17 декабря 2026 г.</p>
 
-<p>K Drop — приложение для передачи файлов между вашим телефоном и вашим компьютером. Эта страница объясняет, какие данные использует K Drop и как.</p>
+<p>K Drop — приложение для передачи файлов и текста между вашим телефоном и вашим компьютером Windows. Состоит из страницы <a href="https://k-drop-org.github.io/">k-drop-org.github.io</a> и программы K Drop для Windows.</p>
 
-<h2>Какие данные мы получаем</h2>
-<p>K Drop не имеет собственного сервера и не собирает данные. Всё работает между вашими устройствами и вашим Google Диском:</p>
-<ul>
-<li>При входе через Google K Drop получает доступ к вашему Google Диску, чтобы класть файлы в папку «K Drop» и забирать их оттуда.</li>
-<li>Адрес электронной почты аккаунта показывается только на экране, чтобы вы видели, в какой аккаунт идёт отправка.</li>
-</ul>
+<h2>Какие данные Google мы используем</h2>
+<p>K Drop не имеет собственного сервера и не собирает данные. Всё работает между вашими устройствами и вашим Google Диском. K Drop запрашивает только разрешение <b>drive.file</b> — доступ к файлам, которые создал сам K Drop. Остальные файлы на вашем Диске K Drop не видит и не может прочитать.</p>
 
 <h2>Как используются данные</h2>
 <ul>
-<li>Веб-страница K Drop загружает выбранные вами файлы в папку «K Drop» на вашем Google Диске.</li>
-<li>Программа K Drop на компьютере скачивает файлы из этой папки в папку «Загрузки\K Drop» и затем удаляет их с Диска (или перемещает в корзину Диска).</li>
-<li>Файлы и данные аккаунта не передаются третьим лицам, не продаются и не используются для рекламы или обучения моделей.</li>
+<li>Страница K Drop загружает выбранные вами файлы и текст в папку «K Drop» на вашем Google Диске, а также служебный файл, по которому видно, включён ли ваш компьютер.</li>
+<li>Программа K Drop на компьютере скачивает эти файлы в папку «Загрузки\K Drop» и затем удаляет их с Диска.</li>
+<li>Данные не передаются третьим лицам, не продаются и не используются для рекламы или обучения моделей ИИ. Люди не читают ваши данные.</li>
 </ul>
 
 <h2>Хранение</h2>
 <ul>
-<li>Ключ доступа к Google Диску хранится только на вашем компьютере, в зашифрованном виде (Windows DPAPI). Веб-страница хранит временный ключ только до закрытия вкладки.</li>
-<li>Файлы лежат на вашем Google Диске только до тех пор, пока компьютер их не скачает.</li>
+<li>Ключ доступа хранится только на вашем компьютере в зашифрованном виде (Windows DPAPI). Страница хранит временный ключ только до закрытия вкладки.</li>
+<li>Файлы лежат на Диске только до тех пор, пока компьютер их не скачает (недоставленные — не дольше 24 часов после прерывания).</li>
 </ul>
 
-<h2>Отзыв доступа</h2>
-<p>Отозвать доступ K Drop к Google Диску можно в любой момент на странице <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+<h2>Отзыв доступа и удаление</h2>
+<p>Отозвать доступ можно в любой момент на <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Чтобы удалить все данные, удалите папку «K Drop» на Google Диске и файл <code>%APPDATA%\K Drop\gdrive.dat</code>.</p>
 
 <h2>Использование данных Google</h2>
 <p>Использование K Drop информации, полученной из Google API, соответствует <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, включая требования Limited Use.</p>
+
+<h2>Контакты</h2>
+<p><a href="mailto:kdrop.app999@gmail.com">kdrop.app999@gmail.com</a></p>
+
+<hr>
+<h1>Privacy Policy (English)</h1>
+<p>K Drop transfers files and text between your phone and your Windows PC. It has no server of its own and collects no data. It requests only the <b>drive.file</b> scope, so it can access only files it created itself. Files you send are uploaded to a "K Drop" folder in your own Google Drive, downloaded by the K Drop desktop app to "Downloads\K Drop", and then deleted from Drive. Data is never shared with third parties, sold, used for advertising or for training AI models. The access token is stored only on your PC, encrypted with Windows DPAPI. You can revoke access at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+<p>K Drop's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Contact: <a href="mailto:kdrop.app999@gmail.com">kdrop.app999@gmail.com</a></p>
 
 <p style="margin-top:32px"><a href="./">← K Drop</a></p>
 </main>
