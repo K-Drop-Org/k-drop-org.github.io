@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="K Drop">
+<meta name="description" content="K Drop — отправка файлов с телефона на компьютер через ваш Google Диск, даже когда компьютер выключен.">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<title>K Drop — отправка через Google Диск</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{--bg:#000;--card:#0c0c0c;--card2:#1a1a1a;--line:#262626;--text:#f5f5f5;--muted:#969696;--dim:#5e5e5e;--err:#f87171}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.4;min-height:100vh;
+  padding:calc(env(safe-area-inset-top) + 18px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 16px);
+  background:radial-gradient(700px 260px at 50% -8%,rgba(255,255,255,.07),transparent 70%),var(--bg)}
+.wrap{max-width:560px;margin:0 auto}
+svg{display:block}
+header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+header img{width:46px;height:46px;border-radius:12px;border:1px solid #2a2a2a}
+.brand{flex:1;min-width:0}
+.brand h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px}
+.brand p{margin:1px 0 0;font-size:13px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 12px;font-size:16px;font-weight:700}
+.p{margin:0 0 14px;font-size:14px;color:var(--muted);line-height:1.5}
+.p b{color:var(--text)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:none;border-radius:14px;padding:13px 16px;
+  font:inherit;font-size:15px;font-weight:700;cursor:pointer;color:#000;background:#fff;text-decoration:none;transition:transform .1s,opacity .1s}
+.btn:active{transform:scale(.98);opacity:.9}
+.btn.sec{background:var(--line);color:var(--text);font-size:14px;padding:10px 14px}
+.acc{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--muted)}
+.acc i{width:8px;height:8px;border-radius:50%;background:#fff;flex:none}
+.acc span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc button{background:none;border:none;color:var(--dim);font:inherit;font-size:13px;cursor:pointer;padding:4px}
+.route{background:var(--card2);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:13.5px}
+.route b{display:block;font-size:14px;margin-bottom:2px}
+.route span{color:var(--muted)}
+.pc{display:none;background:var(--card2);border-radius:14px;padding:12px;margin-bottom:12px}
+.pc-l{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
+.pc-t{font-size:14.5px;white-space:pre-wrap;word-break:break-word;max-height:160px;overflow:auto;margin-bottom:10px}
+textarea{display:block;width:100%;min-height:92px;resize:vertical;border-radius:14px;border:1px solid var(--line);
+  background:var(--bg);color:var(--text);padding:12px;font:inherit;font-size:16px;outline:none}
+textarea:focus{border-color:#8a8a8a}
+textarea::placeholder{color:var(--dim)}
+.mt{margin-top:10px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;padding:26px 14px;border-radius:16px;
+  cursor:pointer;text-align:center;border:1.5px dashed #3a3a3a;background:rgba(255,255,255,.02);transition:background .15s}
+.drop:active,.drop.hover{background:rgba(255,255,255,.07);border-color:#777}
+.drop .big{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:#fff;color:#000;margin-bottom:6px}
+.drop b{font-size:16px}
+.drop span{font-size:13px;color:var(--muted)}
+input[type=file]{display:none}
+.queue{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.q{background:var(--card2);border-radius:12px;padding:10px 12px}
+.q-top{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
+.q-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.q-st{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.q.done .q-st{color:#fff}
+.q.fail .q-st{color:var(--err)}
+.bar{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}
+.bar div{height:100%;width:0;background:#fff;border-radius:99px;transition:width .2s}
+.warn{display:none;margin-top:12px;background:#1a1a1a;border:1px solid #3a3a3a;border-radius:14px;padding:12px}
+.warn p{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
+.tip{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--dim);padding:4px 6px;margin-bottom:6px}
+.tip svg{flex:none;margin-top:1px}
+footer{text-align:center;font-size:12px;color:var(--dim);margin-top:18px}
+footer a{color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translate(-50%,20px);opacity:0;background:#fff;color:#000;
+  padding:11px 18px;border-radius:99px;font-weight:600;font-size:14px;transition:all .25s;pointer-events:none;z-index:9;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <img src="icon.png" alt="">
+  <div class="brand">
+    <h1>K Drop</h1>
+    <p>Отправка через Google Диск</p>
+  </div>
+</header>
+
+<section class="card" id="login">
+  <h2>Войдите в Google</h2>
+  <p class="p">Файлы попадут в папку <b>K Drop</b> на вашем Google Диске. Компьютер начнёт скачивать их сразу, ещё во время отправки, а если он выключен — заберёт при включении.</p>
+  <button class="btn" id="signin">Войти через Google</button>
+</section>
+
+<section class="card" id="send" style="display:none">
+  <div class="acc" style="margin-bottom:10px"><i></i><span id="acc">Google Диск подключён</span><button onclick="signOut()">Выйти</button></div>
+  <div class="route" id="route"><b id="route-t">Проверяю компьютер…</b><span id="route-s"></span>
+    <button class="btn sec" id="route-stay" style="display:none;margin-top:10px" onclick="stayHere()">Остаться и отправить через Диск</button>
+  </div>
+  <label class="drop" for="fi" id="dz">
+    <div class="big"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg></div>
+    <b>Выбрать файлы или фото</b>
+    <span>Можно сразу несколько · оригинальное качество</span>
+  </label>
+  <input id="fi" type="file" multiple>
+  <div class="warn" id="reauth">
+    <p>Вход в Google истёк — отправка на паузе. Нажмите, чтобы продолжить с того же места.</p>
+    <button class="btn" onclick="resumeAuth()">Продолжить</button>
+  </div>
+  <div class="queue" id="queue"></div>
+</section>
+
+<section class="card" id="textcard" style="display:none">
+  <h2>Текст и буфер обмена</h2>
+  <div class="pc" id="pc">
+    <div class="pc-l">С компьютера</div>
+    <div class="pc-t" id="pct"></div>
+    <button class="btn sec" onclick="copyPc()">Скопировать</button>
+  </div>
+  <textarea id="txt" placeholder="Ссылка или текст для компьютера…"></textarea>
+  <button class="btn mt" id="sendtxt" onclick="sendText()">Отправить в буфер компьютера</button>
+</section>
+
+<div class="tip">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+  <span>Не закрывайте страницу и не блокируйте экран, пока идёт отправка: iPhone приостанавливает фоновые вкладки. Если отправка прервётся — выберите файл ещё раз.</span>
+</div>
+<div class="tip">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+  <span>Добавьте страницу на экран «Домой» через «Поделиться» — K Drop будет открываться как приложение.</span>
+</div>
+
+<footer>K Drop · <a href="privacy.html">Политика конфиденциальности</a></footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== Настройки =====
+const CLIENT_ID   = '51593098714-8sauffviag5bu54kkqad9jvtnqbe19kg.apps.googleusercontent.com';
+const SCOPE       = 'https://www.googleapis.com/auth/drive.file';
+const CHUNK_SIZE  = 4 * 1024 * 1024;   // 4 МБ — компьютер начинает приём быстрее, особенно на мобильном интернете
+const PARALLEL    = 2;                 // на медленном канале параллельные части делят скорость и задерживают первую
+const MAX_TRIES   = 8;
+const FOLDER_NAME = 'K Drop';
+
+const $ = id => document.getElementById(id);
+let token = null, tokenExp = 0, tokenClient = null, folderId = null;
+let authWaiters = [];
+
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2200); }
+function fmt(b){ const u=['Б','КБ','МБ','ГБ']; let i=0; while(b>=1024&&i<3){b/=1024;i++;} return (i?b.toFixed(1):b)+' '+u[i]; }
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+// ===== Вход в Google (Google Identity Services, токен доступа на ~1 час) =====
+function saveToken(t, exp){ token=t; tokenExp=exp; sessionStorage.setItem('kd_tok', JSON.stringify({t,exp})); }
+function loadToken(){ try{ const s=JSON.parse(sessionStorage.getItem('kd_tok')); if(s && s.exp>Date.now()){ token=s.t; tokenExp=s.exp; } }catch(e){} }
+function tokenValid(){ return token && Date.now() < tokenExp; }
+
+function initGsi(){
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID, scope: SCOPE,
+    callback: r => {
+      if(r.error){ toast('Вход не выполнен'); return; }
+      saveToken(r.access_token, Date.now() + (r.expires_in - 120) * 1000);
+      showSend();
+      const w = authWaiters; authWaiters = []; w.forEach(f=>f());
+      $('reauth').style.display='none';
+    }
+  });
+}
+function requestToken(){ tokenClient.requestAccessToken({ prompt: token ? '' : 'consent' }); }  // только из нажатия кнопки
+function waitForAuth(){ $('reauth').style.display='block'; return new Promise(r=>authWaiters.push(r)); }
+function resumeAuth(){ requestToken(); }
+function signOut(){
+  if(token) google.accounts.oauth2.revoke(token, ()=>{});
+  token=null; tokenExp=0; folderId=null; sessionStorage.removeItem('kd_tok');
+  $('send').style.display='none'; $('login').style.display=''; $('textcard').style.display='none';
+}
+// ===== Выбор маршрута =====
+// Компьютер пишет на Диск kdrop-presence.json раз в 30 с. По нему:
+//   та же сеть (совпадает внешний IP)  → прямая передача по Wi-Fi на локальную страницу K Drop
+//   компьютер в сети                    → части через Диск, компьютер принимает их на лету
+//   компьютер не в сети                 → части ждут на Диске, компьютер заберёт при включении
+const LAN_TRY_KEY = 'kd_lan_try';
+let lanTimer = null, routeTimer = null;
+
+function setRoute(kind, p){
+  const t = $('route-t'), s = $('route-s');
+  $('route-stay').style.display = kind === 'lan' ? '' : 'none';
+  if(kind === 'check'){ t.textContent = 'Проверяю компьютер…'; s.textContent = ''; }
+  if(kind === 'lan'){ t.textContent = 'Компьютер рядом — включаю быструю передачу по Wi-Fi…'; s.textContent = 'Напрямую, без интернета.'; }
+  if(kind === 'online'){ t.textContent = 'Компьютер в сети'; s.textContent = 'Он начнёт принимать файл сразу, ещё во время отправки.'; }
+  if(kind === 'offline'){ t.textContent = 'Компьютер не в сети'; s.textContent = 'Файлы подождут на Google Диске — компьютер заберёт их, когда включится.'; }
+}
+
+async function readPresence(){
+  try{
+    const q = encodeURIComponent("name='kdrop-presence.json' and trashed=false");
+    const r = await api('GET', `https://www.googleapis.com/drive/v3/files?spaces=drive&pageSize=1&orderBy=modifiedTime%20desc&fields=files(id)&q=${q}`);
+    const d = await r.json();
+    if(!d.files || !d.files.length){
+      // Страница видит только свои файлы (доступ drive.file). Создаём свой файл присутствия —
+      // K Drop на компьютере (полный доступ) найдёт его и начнёт обновлять в течение 30 секунд.
+      await createPresence();
+      return null;
+    }
+    const c = await api('GET', `https://www.googleapis.com/drive/v3/files/${d.files[0].id}?alt=media`);
+    return await c.json();
+  }catch(e){ return null; }
+}
+
+let presenceCreated = false;
+async function createPresence(){
+  if(presenceCreated) return;
+  presenceCreated = true;
+  const folder = await ensureFolder();
+  const st = await uploadOnce({ name: 'kdrop-presence.json', parents: [folder], mimeType: 'application/json' },
+                              new Blob([JSON.stringify({ ts: 0 })], { type: 'application/json' }));
+  if(st < 200 || st >= 300) presenceCreated = false;
+}
+
+async function myPublicIp(){
+  try{ return (await (await fetch('https://api.ipify.org?format=json', { cache: 'no-store' })).json()).ip; }catch(e){ return null; }
+}
+
+function uploading(){ return !!document.querySelector('.q:not(.done):not(.fail)'); }
+
+// ===== Текст и буфер обмена =====
+// С компьютера: текст приходит в файле присутствия (поля text/textVer).
+// На компьютер: страница кладёт на Диск kdtext_<время>.json — K Drop вставит его в буфер и удалит файл.
+let pcText = '', pcOnline = false;
+function renderPcText(p){
+  if(p && typeof p.text === 'string'){
+    pcText = p.text;
+    $('pc').style.display = pcText ? 'block' : 'none';
+    $('pct').textContent = pcText;
+  }
+}
+function copyPc(){
+  const done = () => toast('Скопировано');
+  if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(pcText).then(done, done);
+  else {
+    const a = document.createElement('textarea'); a.value = pcText; a.setAttribute('readonly',''); a.style.position='fixed'; a.style.opacity='0';
+    document.body.appendChild(a); a.select(); a.setSelectionRange(0, a.value.length); document.execCommand('copy'); document.body.removeChild(a); done();
+  }
+}
+async function sendText(){
+  const el = $('txt');
+  const text = el.value;
+  if(!text.trim()) return;
+  const btn = $('sendtxt'); btn.disabled = true;
+  try{
+    const folder = await ensureFolder();
+    await uploadWithRetry({ name: 'kdtext_' + Date.now() + '.json', parents: [folder], mimeType: 'application/json',
+                            appProperties: { kdrop: '1', kind: 'text' } },
+                          new Blob([JSON.stringify({ text, ts: Math.floor(Date.now() / 1000) })], { type: 'application/json' }));
+    el.value = '';
+    toast(pcOnline ? 'Текст будет в буфере компьютера через несколько секунд' : 'Компьютер получит текст, когда включится');
+  }catch(e){ toast('Не удалось отправить'); }
+  btn.disabled = false;
+}
+
+async function detectRoute(allowLan){
+  const p = await readPresence();
+  renderPcText(p);
+  const fresh = p && p.ts && (Date.now() / 1000 - p.ts) < 90;
+  pcOnline = !!fresh;
+  if(!fresh){ setRoute('offline'); return; }
+  if(allowLan && !uploading() && p.ip && p.public_ip){
+    const tried = Number(sessionStorage.getItem(LAN_TRY_KEY) || 0);
+    if(Date.now() - tried > 2 * 60 * 1000 && (await myPublicIp()) === p.public_ip){
+      setRoute('lan');
+      lanTimer = setTimeout(() => {
+        sessionStorage.setItem(LAN_TRY_KEY, Date.now());   // если Wi-Fi не сработает, «Назад» вернёт сюда без повторного перехода
+        location.href = `http://${p.ip}:${p.port || 8080}/?via=web`;
+      }, 1200);
+      return;
+    }
+  }
+  setRoute('online');
+}
+function stayHere(){
+  clearTimeout(lanTimer);
+  sessionStorage.setItem(LAN_TRY_KEY, Date.now());
+  setRoute('online');
+}
+
+async function showSend(){
+  $('login').style.display='none'; $('send').style.display=''; $('textcard').style.display='';
+  setRoute('check');
+  detectRoute(true);
+  clearInterval(routeTimer);
+  routeTimer = setInterval(() => { if(!lanTimer || $('route-stay').style.display === 'none') detectRoute(false); }, 15000);
+  try{
+    const r = await api('GET','https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)');
+    const d = await r.json(); if(d.user) $('acc').textContent = d.user.emailAddress;
+  }catch(e){}
+}
+$('signin').onclick = () => requestToken();
+
+// ===== Запросы к Drive =====
+async function api(method, url, body, headers){
+  for(;;){
+    if(!tokenValid()) await waitForAuth();
+    const r = await fetch(url, { method, body, headers: Object.assign({ Authorization: 'Bearer ' + token }, headers||{}) });
+    if(r.status === 401){ tokenExp = 0; continue; }
+    return r;
+  }
+}
+
+async function ensureFolder(){
+  if(folderId) return folderId;
+  const q = encodeURIComponent(`name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const r = await api('GET', `https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id)&q=${q}`);
+  const d = await r.json();
+  if(d.files && d.files.length){ folderId = d.files[0].id; return folderId; }
+  const c = await api('POST', 'https://www.googleapis.com/drive/v3/files?fields=id',
+    JSON.stringify({ name: FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder' }), { 'Content-Type': 'application/json' });
+  folderId = (await c.json()).id;
+  return folderId;
+}
+
+// Multipart-загрузка: метаданные + содержимое (Blob — без копирования файла на диск)
+function uploadOnce(meta, blob, onProgress){
+  return new Promise(res => {
+    const boundary = 'kdrop' + Math.random().toString(16).slice(2);
+    const body = new Blob([
+      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n` +
+      `--${boundary}\r\nContent-Type: application/octet-stream\r\n\r\n`, blob, `\r\n--${boundary}--`]);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id');
+    xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+    xhr.setRequestHeader('Content-Type', 'multipart/related; boundary=' + boundary);
+    if(onProgress) xhr.upload.onprogress = e => onProgress(Math.min(e.loaded, blob.size));
+    xhr.onload = () => res(xhr.status);
+    xhr.onerror = xhr.ontimeout = () => res(0);
+    xhr.send(body);
+  });
+}
+
+// Повтор только упавшей загрузки, экспоненциальная пауза 1, 2, 4 … 30 с
+async function uploadWithRetry(meta, blob, onProgress){
+  for(let attempt = 1; ; attempt++){
+    if(!tokenValid()) await waitForAuth();
+    const st = await uploadOnce(meta, blob, onProgress);
+    if(st >= 200 && st < 300) return;
+    if(st === 401){ tokenExp = 0; continue; }
+    const retryable = st === 0 || st === 408 || st === 429 || st >= 500;
+    if(!retryable || attempt >= MAX_TRIES) throw new Error('HTTP ' + st);
+    if(onProgress) onProgress(0);
+    await sleep(Math.min(30000, 1000 * 2 ** (attempt - 1)) + Math.random() * 500);
+  }
+}
+
+async function sha256Hex(blob){
+  const h = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+  return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+function newTid(){
+  const r = new Uint8Array(4); crypto.getRandomValues(r);
+  return 'kd' + Date.now() + '_' + Array.from(r).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// ===== Конвейер отправки одного файла =====
+async function sendFile(file, ui){
+  const folder = await ensureFolder();
+  const tid = newTid();
+  const total = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+  const meta = { transfer_id: tid, filename: file.name, total_size: file.size, chunk_size: CHUNK_SIZE,
+                 total_chunks: total, sha256: '', created_at: Math.floor(Date.now() / 1000) };
+
+  // 1. Манифест — первым, чтобы компьютер сразу начал готовиться к приёму
+  await uploadWithRetry({ name: tid + '.meta.json', parents: [folder], mimeType: 'application/json',
+                          appProperties: { kdrop: '1', tid, kind: 'meta' } },
+                        new Blob([JSON.stringify(meta)], { type: 'application/json' }));
+
+  // 2. Части: по возрастанию индекса, PARALLEL одновременно — первые уходят первыми
+  const progress = new Array(total).fill(0);
+  let next = 0, doneCount = 0;
+  const t0 = Date.now();
+  const update = () => {
+    const sent = progress.reduce((a, b) => a + b, 0);
+    const pct = file.size ? Math.floor(sent * 100 / file.size) : 100;
+    const spd = sent / 1048576 / Math.max((Date.now() - t0) / 1000, 0.1);
+    ui.bar.style.width = pct + '%';
+    ui.st.textContent = `${doneCount}/${total} · ${pct}% · ${spd.toFixed(1)} МБ/с`;
+  };
+  async function worker(){
+    while(next < total){
+      const i = next++;
+      const blob = file.slice(i * CHUNK_SIZE, Math.min(file.size, (i + 1) * CHUNK_SIZE));
+      const sha = await sha256Hex(blob);
+      await uploadWithRetry({ name: `${tid}.part.${String(i).padStart(4, '0')}`, parents: [folder],
+                              mimeType: 'application/octet-stream',
+                              appProperties: { kdrop: '1', tid, kind: 'part', idx: String(i), sha256: sha } },
+                            blob, b => { progress[i] = b; update(); });
+      progress[i] = blob.size; doneCount++; update();
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(PARALLEL, total) }, worker));
+}
+
+async function sendAll(files){
+  if(!files.length) return;
+  if($('route-stay').style.display !== 'none') stayHere();   // выбрали файлы во время отсчёта — остаёмся здесь
+  $('queue').innerHTML = '';
+  let ok = 0;
+  for(const f of files){
+    const q = document.createElement('div'); q.className = 'q';
+    q.innerHTML = '<div class="q-top"><span class="q-name"></span><span class="q-st">ожидание</span></div><div class="bar"><div></div></div>';
+    q.querySelector('.q-name').textContent = f.name;
+    $('queue').appendChild(q);
+    f._ui = { el: q, st: q.querySelector('.q-st'), bar: q.querySelector('.bar div') };
+  }
+  for(const f of files){
+    try{
+      await sendFile(f, f._ui);
+      f._ui.el.classList.add('done'); f._ui.bar.style.width = '100%';
+      f._ui.st.textContent = '✓ ' + fmt(f.size);
+      ok++;
+    }catch(e){
+      f._ui.el.classList.add('fail'); f._ui.st.textContent = 'Ошибка';
+    }
+  }
+  toast(ok === files.length ? (ok === 1 ? 'Файл отправлен' : 'Отправлено файлов: ' + ok) : `Отправлено ${ok} из ${files.length}`);
+}
+
+$('fi').addEventListener('change', function(){ const f = Array.from(this.files); this.value = ''; sendAll(f); });
+const dz = $('dz');
+['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('hover'); }));
+['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('hover'); }));
+dz.addEventListener('drop', e => sendAll(Array.from(e.dataTransfer.files)));
+
+window.addEventListener('beforeunload', e => { if(document.querySelector('.q:not(.done):not(.fail)')){ e.preventDefault(); e.returnValue=''; } });
+
+loadToken();
+window.addEventListener('load', () => {
+  const start = () => { if(window.google && google.accounts){ initGsi(); if(tokenValid()) showSend(); } else setTimeout(start, 100); };
+  start();
+});
+</script>
+</body>
+</html>
