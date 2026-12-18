@@ -57,6 +57,7 @@ textarea::placeholder{color:var(--dim)}
 .drop b{font-size:16px}
 .drop span{font-size:13px;color:var(--muted)}
 input[type=file]{display:none}
+.sum{display:none;margin-top:14px;font-size:14px;font-weight:700}
 .queue{margin-top:12px;display:flex;flex-direction:column;gap:8px}
 .q{background:var(--card2);border-radius:12px;padding:10px 12px}
 .q-top{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
@@ -109,6 +110,7 @@ footer a{color:var(--muted)}
     <p>Вход в Google истёк — отправка на паузе. Нажмите, чтобы продолжить с того же места.</p>
     <button class="btn" onclick="resumeAuth()">Продолжить</button>
   </div>
+  <div class="sum" id="sum"></div>
   <div class="queue" id="queue"></div>
 </section>
 
@@ -129,7 +131,7 @@ footer a{color:var(--muted)}
 </div>
 <div class="tip">
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-  <span>Добавьте страницу на экран «Домой» через «Поделиться» — K Drop будет открываться как приложение.</span>
+  <span><b style="color:var(--text)">Сначала войдите в Google Диск и только ПОСЛЕ этого добавляйте страницу на экран «Домой»</b> (через «Поделиться»). Тогда K Drop будет открываться как приложение.</span>
 </div>
 
 <section class="about" style="margin-top:28px;color:#9a9a9a;font-size:14px;line-height:1.6">
@@ -149,40 +151,98 @@ const CLIENT_ID   = '51593098714-8sauffviag5bu54kkqad9jvtnqbe19kg.apps.googleuse
 const SCOPE       = 'https://www.googleapis.com/auth/drive.file';
 const CHUNK_SIZE  = 4 * 1024 * 1024;   // 4 МБ — компьютер начинает приём быстрее, особенно на мобильном интернете
 const PARALLEL    = 2;                 // на медленном канале параллельные части делят скорость и задерживают первую
+const FILES_PARALLEL = 4;              // столько маленьких файлов отправляется одновременно
 const MAX_TRIES   = 8;
 const FOLDER_NAME = 'K Drop';
 
 const $ = id => document.getElementById(id);
-let token = null, tokenExp = 0, tokenClient = null, folderId = null;
+let token = null, tokenExp = 0, tokenClient = null;
 let authWaiters = [];
 
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2200); }
 function fmt(b){ const u=['Б','КБ','МБ','ГБ']; let i=0; while(b>=1024&&i<3){b/=1024;i++;} return (i?b.toFixed(1):b)+' '+u[i]; }
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
 
-// ===== Вход в Google (Google Identity Services, токен доступа на ~1 час) =====
-function saveToken(t, exp){ token=t; tokenExp=exp; sessionStorage.setItem('kd_tok', JSON.stringify({t,exp})); }
-function loadToken(){ try{ const s=JSON.parse(sessionStorage.getItem('kd_tok')); if(s && s.exp>Date.now()){ token=s.t; tokenExp=s.exp; } }catch(e){} }
+// ===== Вход в Google =====
+// Ключ доступа живёт около часа. Чтобы человека не выбрасывало, он хранится в localStorage, а истёкший
+// обновляется сам: страница на мгновение переходит на Google (prompt=none) и возвращается с новым ключом.
+// Адрес страницы должен быть в «Разрешённых URI перенаправления» веб-клиента.
+const REDIRECT = location.origin + '/';
+const SILENT_GAP = 60 * 1000;            // не чаще раза в минуту — защита от бесконечных переходов
+let pickerAt = 0, textBusy = false;
+
+function saveToken(t, exp){
+  token = t; tokenExp = exp;
+  localStorage.setItem('kd_tok', JSON.stringify({ t, exp }));
+  localStorage.setItem('kd_in', '1');
+}
+function loadToken(){ try{ const s=JSON.parse(localStorage.getItem('kd_tok')); if(s && s.exp>Date.now()){ token=s.t; tokenExp=s.exp; } }catch(e){} }
 function tokenValid(){ return token && Date.now() < tokenExp; }
 
+function goGoogle(silent){
+  const state = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(16).padStart(2,'0')).join('');
+  localStorage.setItem('kd_state', JSON.stringify({ state, silent }));
+  if(silent) localStorage.setItem('kd_silent', Date.now());
+  const p = { client_id: CLIENT_ID, redirect_uri: REDIRECT, response_type: 'token', scope: SCOPE, state };
+  const acc = localStorage.getItem('kd_acc');
+  if(acc) p.login_hint = acc;
+  if(silent) p.prompt = 'none'; else if(!acc) p.prompt = 'select_account';
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams(p);
+}
+// Незаметное обновление ключа; false — сейчас нельзя уходить со страницы
+function trySilent(){
+  if(localStorage.getItem('kd_in') !== '1' || !navigator.onLine || uploading()) return false;
+  if(Date.now() - pickerAt < 3 * 60 * 1000) return false;   // открыт выбор файлов
+  if(Date.now() - Number(localStorage.getItem('kd_silent') || 0) < SILENT_GAP) return false;
+  goGoogle(true);
+  return true;
+}
+// Возврат с Google: ключ или ошибка лежат в адресе после #
+function readRedirect(){
+  if(location.hash.length < 2) return '';
+  const h = new URLSearchParams(location.hash.slice(1));
+  if(!h.get('state')) return '';
+  history.replaceState(null, '', location.pathname + location.search);
+  let want = {}; try{ want = JSON.parse(localStorage.getItem('kd_state')) || {}; }catch(e){}
+  localStorage.removeItem('kd_state');
+  if(h.get('state') !== want.state) return '';
+  if(h.get('access_token')){
+    saveToken(h.get('access_token'), Date.now() + (Number(h.get('expires_in') || 3600) - 120) * 1000);
+    return 'ok';
+  }
+  return want.silent ? 'again' : 'fail';
+}
+
+// Запасной путь — всплывающее окно: нужно, только если ключ истёк прямо во время отправки
 function initGsi(){
+  if(tokenClient || !(window.google && google.accounts)) return;
   tokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: CLIENT_ID, scope: SCOPE,
+    client_id: CLIENT_ID, scope: SCOPE, hint: localStorage.getItem('kd_acc') || undefined,
     callback: r => {
       if(r.error){ toast('Вход не выполнен'); return; }
       saveToken(r.access_token, Date.now() + (r.expires_in - 120) * 1000);
-      showSend();
-      const w = authWaiters; authWaiters = []; w.forEach(f=>f());
       $('reauth').style.display='none';
+      const w = authWaiters; authWaiters = []; w.forEach(f=>f());
     }
   });
 }
-function requestToken(){ tokenClient.requestAccessToken({ prompt: token ? '' : 'consent' }); }  // только из нажатия кнопки
-function waitForAuth(){ $('reauth').style.display='block'; return new Promise(r=>authWaiters.push(r)); }
-function resumeAuth(){ requestToken(); }
+function waitForAuth(){
+  return new Promise(r => {
+    authWaiters.push(r);
+    if(!trySilent()) $('reauth').style.display='block';
+  });
+}
+function resumeAuth(){
+  if(!uploading()){ goGoogle(false); return; }
+  initGsi();
+  if(tokenClient) tokenClient.requestAccessToken({ prompt: '' }); else toast('Нет связи с Google — попробуйте ещё раз');
+}
+// Забываем вход только на этом устройстве. Отзывать доступ нельзя: у страницы и программы он общий,
+// и вместе с телефоном от Диска отключился бы компьютер.
 function signOut(){
-  if(token) google.accounts.oauth2.revoke(token, ()=>{});
-  token=null; tokenExp=0; folderId=null; sessionStorage.removeItem('kd_tok');
+  if(uploading() && !confirm('Идёт отправка. Всё равно выйти?')) return;
+  ['kd_tok','kd_in','kd_acc','kd_silent','kd_state'].forEach(k => localStorage.removeItem(k));
+  token=null; tokenExp=0; folderPromise=null; clearInterval(routeTimer);
   $('send').style.display='none'; $('login').style.display=''; $('textcard').style.display='none';
 }
 // ===== Выбор маршрута =====
@@ -208,8 +268,7 @@ async function readPresence(){
     const r = await api('GET', `https://www.googleapis.com/drive/v3/files?spaces=drive&pageSize=1&orderBy=modifiedTime%20desc&fields=files(id)&q=${q}`);
     const d = await r.json();
     if(!d.files || !d.files.length){
-      // Страница видит только свои файлы (доступ drive.file). Создаём свой файл присутствия —
-      // K Drop на компьютере (полный доступ) найдёт его и начнёт обновлять в течение 30 секунд.
+      // Файла ещё нет — создаём. K Drop на компьютере (тот же OAuth-клиент) начнёт обновлять его в течение 30 секунд.
       await createPresence();
       return null;
     }
@@ -232,7 +291,7 @@ async function myPublicIp(){
   try{ return (await (await fetch('https://api.ipify.org?format=json', { cache: 'no-store' })).json()).ip; }catch(e){ return null; }
 }
 
-function uploading(){ return !!document.querySelector('.q:not(.done):not(.fail)'); }
+function uploading(){ return textBusy || !!document.querySelector('.q:not(.done):not(.fail)'); }
 
 // ===== Текст и буфер обмена =====
 // С компьютера: текст приходит в файле присутствия (поля text/textVer).
@@ -257,16 +316,16 @@ async function sendText(){
   const el = $('txt');
   const text = el.value;
   if(!text.trim()) return;
-  const btn = $('sendtxt'); btn.disabled = true;
+  const btn = $('sendtxt'); btn.disabled = true; textBusy = true;
   try{
     const folder = await ensureFolder();
     await uploadWithRetry({ name: 'kdtext_' + Date.now() + '.json', parents: [folder], mimeType: 'application/json',
                             appProperties: { kdrop: '1', kind: 'text' } },
                           new Blob([JSON.stringify({ text, ts: Math.floor(Date.now() / 1000) })], { type: 'application/json' }));
-    el.value = '';
+    el.value = ''; localStorage.removeItem('kd_draft');
     toast(pcOnline ? 'Текст будет в буфере компьютера через несколько секунд' : 'Компьютер получит текст, когда включится');
   }catch(e){ toast('Не удалось отправить'); }
-  btn.disabled = false;
+  btn.disabled = false; textBusy = false;
 }
 
 async function detectRoute(allowLan){
@@ -302,10 +361,10 @@ async function showSend(){
   routeTimer = setInterval(() => { if(!lanTimer || $('route-stay').style.display === 'none') detectRoute(false); }, 15000);
   try{
     const r = await api('GET','https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)');
-    const d = await r.json(); if(d.user) $('acc').textContent = d.user.emailAddress;
+    const d = await r.json(); if(d.user){ $('acc').textContent = d.user.emailAddress; localStorage.setItem('kd_acc', d.user.emailAddress); }
   }catch(e){}
 }
-$('signin').onclick = () => requestToken();
+$('signin').onclick = () => goGoogle(false);
 
 // ===== Запросы к Drive =====
 async function api(method, url, body, headers){
@@ -317,16 +376,21 @@ async function api(method, url, body, headers){
   }
 }
 
-async function ensureFolder(){
-  if(folderId) return folderId;
+let folderPromise = null;   // один запрос на всех: параллельные отправки не создадут две папки
+function ensureFolder(){
+  if(!folderPromise) folderPromise = findFolder().catch(e => { folderPromise = null; throw e; });
+  return folderPromise;
+}
+async function findFolder(){
   const q = encodeURIComponent(`name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
   const r = await api('GET', `https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id)&q=${q}`);
+  if(!r.ok) throw new Error('HTTP ' + r.status);
   const d = await r.json();
-  if(d.files && d.files.length){ folderId = d.files[0].id; return folderId; }
+  if(d.files && d.files.length) return d.files[0].id;
   const c = await api('POST', 'https://www.googleapis.com/drive/v3/files?fields=id',
     JSON.stringify({ name: FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder' }), { 'Content-Type': 'application/json' });
-  folderId = (await c.json()).id;
-  return folderId;
+  if(!c.ok) throw new Error('HTTP ' + c.status);
+  return (await c.json()).id;
 }
 
 // Multipart-загрузка: метаданные + содержимое (Blob — без копирования файла на диск)
@@ -410,29 +474,50 @@ async function sendFile(file, ui){
   await Promise.all(Array.from({ length: Math.min(PARALLEL, total) }, worker));
 }
 
-async function sendAll(files){
+// Маленькие файлы (в одну часть) уходят по FILES_PARALLEL сразу, большие — по одному: им нужен весь канал.
+// Можно добавлять новые файлы, пока идёт отправка прежних.
+let pending = [], pumping = false, batch = { ok: 0, bad: 0, total: 0 };
+function sendAll(files){
   if(!files.length) return;
   if($('route-stay').style.display !== 'none') stayHere();   // выбрали файлы во время отсчёта — остаёмся здесь
-  $('queue').innerHTML = '';
-  let ok = 0;
+  if(!pumping){ $('queue').innerHTML = ''; batch = { ok: 0, bad: 0, total: 0 }; }
   for(const f of files){
     const q = document.createElement('div'); q.className = 'q';
     q.innerHTML = '<div class="q-top"><span class="q-name"></span><span class="q-st">ожидание</span></div><div class="bar"><div></div></div>';
     q.querySelector('.q-name').textContent = f.name;
     $('queue').appendChild(q);
-    f._ui = { el: q, st: q.querySelector('.q-st'), bar: q.querySelector('.bar div') };
+    pending.push({ file: f, ui: { el: q, st: q.querySelector('.q-st'), bar: q.querySelector('.bar div') } });
   }
-  for(const f of files){
-    try{
-      await sendFile(f, f._ui);
-      f._ui.el.classList.add('done'); f._ui.bar.style.width = '100%';
-      f._ui.st.textContent = '✓ ' + fmt(f.size);
-      ok++;
-    }catch(e){
-      f._ui.el.classList.add('fail'); f._ui.st.textContent = 'Ошибка';
-    }
+  batch.total += files.length;
+  showSum();
+  if(!pumping) pump();
+}
+function showSum(){
+  $('sum').style.display = batch.total > 1 ? 'block' : 'none';
+  $('sum').textContent = `Отправлено ${batch.ok} из ${batch.total}` + (batch.bad ? ` · ошибок: ${batch.bad}` : '');
+}
+async function sendOne(p){
+  try{
+    await sendFile(p.file, p.ui);
+    p.ui.el.classList.add('done'); p.ui.bar.style.width = '100%';
+    p.ui.st.textContent = '✓ ' + fmt(p.file.size);
+    batch.ok++;
+  }catch(e){
+    p.ui.el.classList.add('fail'); p.ui.st.textContent = 'Ошибка';
+    batch.bad++;
   }
-  toast(ok === files.length ? (ok === 1 ? 'Файл отправлен' : 'Отправлено файлов: ' + ok) : `Отправлено ${ok} из ${files.length}`);
+  showSum();
+}
+async function pump(){
+  pumping = true;
+  const takeSmall = () => { const i = pending.findIndex(p => p.file.size <= CHUNK_SIZE); return i < 0 ? null : pending.splice(i, 1)[0]; };
+  while(pending.length){
+    await Promise.all(Array.from({ length: FILES_PARALLEL }, async () => { for(let p; (p = takeSmall()); ) await sendOne(p); }));
+    const big = pending.shift();
+    if(big) await sendOne(big);
+  }
+  pumping = false;
+  toast(!batch.bad ? (batch.ok === 1 ? 'Файл отправлен' : 'Отправлено файлов: ' + batch.ok) : `Отправлено ${batch.ok} из ${batch.total}`);
 }
 
 $('fi').addEventListener('change', function(){ const f = Array.from(this.files); this.value = ''; sendAll(f); });
@@ -441,13 +526,22 @@ const dz = $('dz');
 ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('hover'); }));
 dz.addEventListener('drop', e => sendAll(Array.from(e.dataTransfer.files)));
 
-window.addEventListener('beforeunload', e => { if(document.querySelector('.q:not(.done):not(.fail)')){ e.preventDefault(); e.returnValue=''; } });
+window.addEventListener('beforeunload', e => { if(uploading()){ e.preventDefault(); e.returnValue=''; } });
 
-loadToken();
-window.addEventListener('load', () => {
-  const start = () => { if(window.google && google.accounts){ initGsi(); if(tokenValid()) showSend(); } else setTimeout(start, 100); };
-  start();
-});
+dz.addEventListener('click', () => { pickerAt = Date.now(); });
+$('txt').value = localStorage.getItem('kd_draft') || '';   // черновик переживает обновление входа
+$('txt').addEventListener('input', () => localStorage.setItem('kd_draft', $('txt').value));
+
+(function start(){
+  const back = readRedirect();
+  loadToken();
+  if(tokenValid()){ showSend(); return; }
+  if(back === 'fail') toast('Вход не выполнен');
+  if(back === 'again') toast('Google просит войти ещё раз');
+  if(back) return;                                          // Google не дал ключ — ждём нажатия кнопки
+  if(trySilent()) return;
+  if(localStorage.getItem('kd_in') === '1' && !navigator.onLine) window.addEventListener('online', () => trySilent(), { once: true });
+})();
 </script>
 </body>
 </html>
