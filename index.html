@@ -69,6 +69,10 @@ input[type=file]{display:none}
 .bar div{height:100%;width:0;background:#fff;border-radius:99px;transition:width .2s}
 .warn{display:none;margin-top:12px;background:#1a1a1a;border:1px solid #3a3a3a;border-radius:14px;padding:12px}
 .warn p{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
+.o{background:var(--card2);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.o-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.o-row .btn{flex:1;padding:9px 12px;font-size:14px;border-radius:11px}
+.o-x{flex:none;width:40px;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer}
 .tip{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--dim);padding:4px 6px;margin-bottom:6px}
 .tip svg{flex:none;margin-top:1px}
 footer{text-align:center;font-size:12px;color:var(--dim);margin-top:18px}
@@ -114,6 +118,12 @@ footer a{color:var(--muted)}
   <div class="queue" id="queue"></div>
 </section>
 
+<section class="card" id="outcard" style="display:none">
+  <h2>Файлы с компьютера</h2>
+  <div id="outlist"></div>
+  <button class="btn" id="outall" style="display:none" onclick="outAll()"></button>
+</section>
+
 <section class="card" id="textcard" style="display:none">
   <h2>Текст и буфер обмена</h2>
   <div class="pc" id="pc">
@@ -136,9 +146,9 @@ footer a{color:var(--muted)}
 
 <section class="about" style="margin-top:28px;color:#9a9a9a;font-size:14px;line-height:1.6">
   <h2 style="color:#fff;font-size:17px;margin:0 0 6px">О K Drop</h2>
-  <p>K Drop — бесплатное приложение для передачи файлов и текста с телефона на компьютер Windows. Рядом — напрямую по Wi-Fi, издалека или когда компьютер выключен — через ваш собственный Google Диск. Программа K Drop на компьютере сама скачивает файлы в «Загрузки\K Drop» и удаляет их с Диска.</p>
+  <p>K Drop — бесплатное приложение для передачи файлов и текста между телефоном и компьютером Windows. Рядом — напрямую по Wi-Fi, издалека или когда компьютер выключен — через ваш собственный Google Диск. Программа K Drop на компьютере сама скачивает файлы в «Загрузки\K Drop» и удаляет их с Диска.</p>
   <p>K Drop запрашивает только доступ <b>drive.file</b>: он видит лишь файлы, которые создал сам, и не имеет доступа к остальному содержимому Диска. Собственного сервера нет, данные никому не передаются.</p>
-  <p lang="en"><b>English:</b> K Drop is a free app for sending files and text from your phone to your Windows PC — directly over Wi-Fi when nearby, or through your own Google Drive when the PC is far away or turned off. It uses only the <i>drive.file</i> scope (access to files K Drop itself creates), has no server of its own and shares no data. See the <a href="privacy.html">Privacy Policy</a>. Contact: <a href="mailto:kdrop.app999@gmail.com">kdrop.app999@gmail.com</a></p>
+  <p lang="en"><b>English:</b> K Drop is a free app for sending files and text between your phone and your Windows PC — directly over Wi-Fi when nearby, or through your own Google Drive when the PC is far away or turned off. It uses only the <i>drive.file</i> scope (access to files K Drop itself creates), has no server of its own and shares no data. See the <a href="privacy.html">Privacy Policy</a>. Contact: <a href="mailto:kdrop.app999@gmail.com">kdrop.app999@gmail.com</a></p>
 </section>
 
 <footer>K Drop · <a href="privacy.html">Политика конфиденциальности / Privacy Policy</a> · <a href="mailto:kdrop.app999@gmail.com">kdrop.app999@gmail.com</a></footer>
@@ -244,6 +254,7 @@ function signOut(){
   ['kd_tok','kd_in','kd_acc','kd_silent','kd_state'].forEach(k => localStorage.removeItem(k));
   token=null; tokenExp=0; folderPromise=null; clearInterval(routeTimer);
   $('send').style.display='none'; $('login').style.display=''; $('textcard').style.display='none';
+  outs.clear(); renderOut();
 }
 // ===== Выбор маршрута =====
 // Компьютер пишет на Диск kdrop-presence.json раз в 30 с. По нему:
@@ -291,7 +302,7 @@ async function myPublicIp(){
   try{ return (await (await fetch('https://api.ipify.org?format=json', { cache: 'no-store' })).json()).ip; }catch(e){ return null; }
 }
 
-function uploading(){ return textBusy || !!document.querySelector('.q:not(.done):not(.fail)'); }
+function uploading(){ return textBusy || outBusy() || !!document.querySelector('.q:not(.done):not(.fail)'); }
 
 // ===== Текст и буфер обмена =====
 // С компьютера: текст приходит в файле присутствия (поля text/textVer).
@@ -356,9 +367,9 @@ function stayHere(){
 async function showSend(){
   $('login').style.display='none'; $('send').style.display=''; $('textcard').style.display='';
   setRoute('check');
-  detectRoute(true);
+  detectRoute(true); loadOut();
   clearInterval(routeTimer);
-  routeTimer = setInterval(() => { if(!lanTimer || $('route-stay').style.display === 'none') detectRoute(false); }, 15000);
+  routeTimer = setInterval(() => { if(!lanTimer || $('route-stay').style.display === 'none') detectRoute(false); loadOut(); }, 15000);
   try{
     const r = await api('GET','https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)');
     const d = await r.json(); if(d.user){ $('acc').textContent = d.user.emailAddress; localStorage.setItem('kd_acc', d.user.emailAddress); }
@@ -472,6 +483,111 @@ async function sendFile(file, ui){
     }
   }
   await Promise.all(Array.from({ length: Math.min(PARALLEL, total) }, worker));
+}
+
+// ===== Файлы с компьютера =====
+// K Drop на компьютере кладёт их на Диск как out_<имя> с меткой kdout=1. Скачиваем частями в память страницы,
+// затем по нажатию «Сохранить» открываем меню «Поделиться» (iPhone: «Сохранить изображение» или «В Файлы»).
+const OUT_PART = 8 * 1024 * 1024, OUT_BIG = 300 * 1024 * 1024;   // больше 300 МБ в памяти телефона держать рискованно
+const outs = new Map();   // id → { id, name, size, type, state: new|load|ready|saved|fail, blob, pct, at }
+let outLoading = false;
+function outBusy(){
+  for(const o of outs.values()) if(o.state === 'load' || (o.state === 'ready' && Date.now() - o.at < 10 * 60 * 1000)) return true;
+  return false;
+}
+async function loadOut(){
+  if(outLoading) return;
+  outLoading = true;
+  try{
+    const q = encodeURIComponent("appProperties has { key='kdout' and value='1' } and trashed=false");
+    const r = await api('GET', `https://www.googleapis.com/drive/v3/files?spaces=drive&pageSize=100&orderBy=createdTime%20desc&fields=files(id,name,size,mimeType)&q=${q}`);
+    if(r.ok){
+      const list = (await r.json()).files || [], ids = new Set(list.map(f => f.id));
+      for(const [id, o] of outs) if(!ids.has(id) && o.state !== 'load' && o.state !== 'ready') outs.delete(id);
+      for(const f of list) if(!outs.has(f.id))
+        outs.set(f.id, { id: f.id, name: f.name.replace(/^out_/, ''), size: Number(f.size || 0), type: f.mimeType || '', state: 'new', pct: 0 });
+      renderOut();
+    }
+  }catch(e){}
+  outLoading = false;
+}
+function renderOut(){
+  const box = $('outlist');
+  box.textContent = '';
+  $('outcard').style.display = outs.size ? '' : 'none';
+  for(const o of outs.values()){
+    const el = document.createElement('div'); el.className = 'o';
+    el.innerHTML = '<div class="q-top"><span class="q-name"></span><span class="q-st"></span></div><div class="o-row"><button class="btn sec"></button><button class="o-x" aria-label="Убрать">✕</button></div>';
+    el.querySelector('.q-name').textContent = o.name;
+    o.st = el.querySelector('.q-st');
+    const b = el.querySelector('.btn'), big = o.size > OUT_BIG;
+    o.st.textContent = o.state === 'load' ? o.pct + '%' : o.state === 'saved' ? '✓ сохранён' : o.state === 'fail' ? 'ошибка' : fmt(o.size);
+    b.textContent = big ? 'Открыть в Google Диске' : o.state === 'load' ? 'Скачиваю…' : o.state === 'ready' ? 'Сохранить' : o.state === 'saved' ? 'Сохранить ещё раз' : o.state === 'fail' ? 'Повторить' : 'Скачать';
+    if(o.state === 'ready') b.classList.remove('sec');
+    b.disabled = o.state === 'load';
+    b.onclick = () => big ? window.open('https://drive.google.com/file/d/' + o.id + '/view', '_blank') : o.blob ? outSave([o]) : outGet(o);
+    el.querySelector('.o-x').onclick = () => outDelete(o);
+    box.appendChild(el);
+  }
+  const small = [...outs.values()].filter(o => o.size <= OUT_BIG && o.state !== 'saved');
+  const left = small.filter(o => o.state === 'new' || o.state === 'fail'), ready = small.filter(o => o.state === 'ready');
+  const all = $('outall'), busy = small.some(o => o.state === 'load');
+  all.style.display = small.length > 1 && small.reduce((a, o) => a + o.size, 0) <= OUT_BIG ? '' : 'none';
+  all.disabled = busy;
+  all.textContent = busy ? 'Скачиваю…' : left.length ? 'Скачать все (' + left.length + ')' : 'Сохранить все (' + ready.length + ')';
+}
+async function outGet(o){
+  if(o.state === 'load') return;
+  o.state = 'load'; o.pct = 0; renderOut();
+  try{
+    const parts = [];
+    for(let pos = 0, tries = 0; pos < o.size; ){
+      let part = null;
+      try{
+        const r = await api('GET', 'https://www.googleapis.com/drive/v3/files/' + o.id + '?alt=media', undefined,
+                            { Range: 'bytes=' + pos + '-' + (Math.min(o.size, pos + OUT_PART) - 1) });
+        if(r.status === 404) throw Object.assign(new Error(), { fatal: true });
+        if(r.ok) part = await r.blob();
+      }catch(e){ if(e.fatal) throw e; }
+      if(!part || part.size !== Math.min(OUT_PART, o.size - pos)){
+        if(++tries > MAX_TRIES) throw new Error();
+        await sleep(Math.min(15000, 1000 * 2 ** (tries - 1)));
+        continue;
+      }
+      tries = 0; parts.push(part); pos += part.size;
+      o.pct = Math.floor(pos * 100 / o.size); o.st.textContent = o.pct + '%';
+    }
+    o.blob = new Blob(parts, { type: o.type }); o.state = 'ready'; o.at = Date.now();
+  }catch(e){ o.state = 'fail'; }
+  renderOut();
+}
+async function outSave(list){
+  const files = list.map(o => new File([o.blob], o.name, { type: o.type || 'application/octet-stream' }));
+  const phone = /iPhone|iPad|Android/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if(phone && navigator.canShare && navigator.canShare({ files })){
+    try{ await navigator.share({ files }); }
+    catch(e){ if(e.name === 'AbortError') return; saveLinks(list, files); }
+  } else saveLinks(list, files);
+  for(const o of list) o.state = 'saved';
+  renderOut();
+}
+function saveLinks(list, files){
+  files.forEach((f, i) => setTimeout(() => {
+    const a = document.createElement('a'), url = URL.createObjectURL(f);
+    a.href = url; a.download = list[i].name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }, i * 400));
+}
+async function outAll(){
+  const small = [...outs.values()].filter(o => o.size <= OUT_BIG);
+  const left = small.filter(o => o.state === 'new' || o.state === 'fail');
+  if(!left.length){ outSave(small.filter(o => o.state === 'ready')); return; }
+  for(const o of left) await outGet(o);
+}
+async function outDelete(o){
+  if(o.state === 'load') return;
+  outs.delete(o.id); renderOut();
+  try{ await api('DELETE', 'https://www.googleapis.com/drive/v3/files/' + o.id); }catch(e){ toast('Не удалось удалить с Диска'); }
 }
 
 // Маленькие файлы (в одну часть) уходят по FILES_PARALLEL сразу, большие — по одному: им нужен весь канал.
