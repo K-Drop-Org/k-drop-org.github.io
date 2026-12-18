@@ -39,9 +39,13 @@ header img{width:46px;height:46px;border-radius:12px;border:1px solid #2a2a2a}
 .acc i{width:8px;height:8px;border-radius:50%;background:#fff;flex:none}
 .acc span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acc button{background:none;border:none;color:var(--dim);font:inherit;font-size:13px;cursor:pointer;padding:4px}
-.route{background:var(--card2);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:13.5px}
-.route b{display:block;font-size:14px;margin-bottom:2px}
-.route span{color:var(--muted)}
+.status{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 15px;margin-bottom:14px}
+.status>i{width:11px;height:11px;flex:none;border-radius:50%;background:#5e5e5e}
+.status.on>i{background:#4ade80;box-shadow:0 0 0 4px rgba(74,222,128,.16)}
+.status.off>i{background:#f87171;box-shadow:0 0 0 4px rgba(248,113,113,.16)}
+.status div{flex:1;min-width:0}
+.status b{display:block;font-size:16px;line-height:1.3;color:var(--text)}
+.status span{display:block;font-size:14px;line-height:1.4;color:#b5b5b5;margin-top:2px}
 .pc{display:none;background:var(--card2);border-radius:14px;padding:12px;margin-bottom:12px}
 .pc-l{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
 .pc-t{font-size:14.5px;white-space:pre-wrap;word-break:break-word;max-height:160px;overflow:auto;margin-bottom:10px}
@@ -99,11 +103,14 @@ footer a{color:var(--muted)}
   <button class="btn" id="signin">Войти через Google</button>
 </section>
 
+<div class="status" id="route" style="display:none">
+  <i></i>
+  <div><b id="route-t">Проверяю компьютер…</b><span id="route-s"></span>
+    <button class="btn sec" id="route-btn" style="display:none;margin-top:10px"></button></div>
+</div>
+
 <section class="card" id="send" style="display:none">
   <div class="acc" style="margin-bottom:10px"><i></i><span id="acc">Google Диск подключён</span><button onclick="signOut()">Выйти</button></div>
-  <div class="route" id="route"><b id="route-t">Проверяю компьютер…</b><span id="route-s"></span>
-    <button class="btn sec" id="route-stay" style="display:none;margin-top:10px" onclick="stayHere()">Остаться и отправить через Диск</button>
-  </div>
   <label class="drop" for="fi" id="dz">
     <div class="big"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg></div>
     <b>Выбрать файлы или фото</b>
@@ -254,7 +261,7 @@ function signOut(){
   ['kd_tok','kd_in','kd_acc','kd_silent','kd_state'].forEach(k => localStorage.removeItem(k));
   token=null; tokenExp=0; folderPromise=null; clearInterval(routeTimer);
   $('send').style.display='none'; $('login').style.display=''; $('textcard').style.display='none';
-  outs.clear(); renderOut();
+  outs.clear(); renderOut(); clearTimeout(lanTimer); $('route').style.display='none';
 }
 // ===== Выбор маршрута =====
 // Компьютер пишет на Диск kdrop-presence.json раз в 30 с. По нему:
@@ -264,14 +271,26 @@ function signOut(){
 const LAN_TRY_KEY = 'kd_lan_try';
 let lanTimer = null, routeTimer = null;
 
-function setRoute(kind, p){
-  const t = $('route-t'), s = $('route-s');
-  $('route-stay').style.display = kind === 'lan' ? '' : 'none';
-  if(kind === 'check'){ t.textContent = 'Проверяю компьютер…'; s.textContent = ''; }
-  if(kind === 'lan'){ t.textContent = 'Компьютер рядом — включаю быструю передачу по Wi-Fi…'; s.textContent = 'Напрямую, без интернета.'; }
-  if(kind === 'online'){ t.textContent = 'Компьютер в сети'; s.textContent = 'Он начнёт принимать файл сразу, ещё во время отправки.'; }
-  if(kind === 'offline'){ t.textContent = 'Компьютер не в сети'; s.textContent = 'Файлы подождут на Google Диске — компьютер заберёт их, когда включится.'; }
+let routeKind = '', nearUrl = '';
+function setRoute(kind){
+  routeKind = kind;
+  const T = {
+    check:   ['', 'Проверяю компьютер…', ''],
+    lan:     ['on', 'Компьютер рядом', 'Перехожу на быструю передачу по Wi-Fi…', 'Остаться на сайте'],
+    near:    ['on', 'Компьютер рядом', 'Вы на сайте: файлы идут через Google Диск. По Wi-Fi быстрее.', 'Передавать по Wi-Fi'],
+    online:  ['on', 'Компьютер в сети', 'Файлы идут через Google Диск и сразу скачиваются на него.'],
+    offline: ['off', 'Компьютер не в сети', 'Файлы подождут на Google Диске, пока он не включится.'],
+  }[kind];
+  $('route').style.display = '';
+  $('route').className = 'status ' + T[0];
+  $('route-t').textContent = T[1];
+  $('route-s').textContent = T[2];
+  const b = $('route-btn');
+  b.style.display = T[3] ? '' : 'none';
+  b.textContent = T[3] || '';
+  b.onclick = kind === 'lan' ? stayHere : goLan;
 }
+function goLan(){ sessionStorage.removeItem('kd_stay'); location.href = nearUrl; }
 
 async function readPresence(){
   try{
@@ -344,15 +363,19 @@ async function detectRoute(allowLan){
   renderPcText(p);
   const fresh = p && p.ts && (Date.now() / 1000 - p.ts) < 90;
   pcOnline = !!fresh;
-  if(!fresh){ setRoute('offline'); return; }
+  if(!fresh){ clearTimeout(lanTimer); nearUrl = ''; setRoute('offline'); return; }
+  if(nearUrl){ if(routeKind !== 'lan') setRoute('near'); return; }   // уже знаем, что рядом, и остались на сайте
   if(allowLan && !uploading() && p.ip && p.public_ip){
     const tried = Number(sessionStorage.getItem(LAN_TRY_KEY) || 0);
-    if(Date.now() - tried > 2 * 60 * 1000 && (await myPublicIp()) === p.public_ip){
+    if((await myPublicIp()) === p.public_ip){
+      nearUrl = `http://${p.ip}:${p.port || 8080}/?via=web`;
+      if(sessionStorage.getItem('kd_stay') || Date.now() - tried < 2 * 60 * 1000){ setRoute('near'); return; }
       setRoute('lan');
       lanTimer = setTimeout(() => {
+        if(uploading()){ setRoute('near'); return; }
         sessionStorage.setItem(LAN_TRY_KEY, Date.now());   // если Wi-Fi не сработает, «Назад» вернёт сюда без повторного перехода
-        location.href = `http://${p.ip}:${p.port || 8080}/?via=web`;
-      }, 1200);
+        location.href = nearUrl;
+      }, 2500);
       return;
     }
   }
@@ -360,8 +383,8 @@ async function detectRoute(allowLan){
 }
 function stayHere(){
   clearTimeout(lanTimer);
-  sessionStorage.setItem(LAN_TRY_KEY, Date.now());
-  setRoute('online');
+  sessionStorage.setItem('kd_stay', '1');
+  setRoute('near');
 }
 
 async function showSend(){
@@ -369,7 +392,7 @@ async function showSend(){
   setRoute('check');
   detectRoute(true); loadOut();
   clearInterval(routeTimer);
-  routeTimer = setInterval(() => { if(!lanTimer || $('route-stay').style.display === 'none') detectRoute(false); loadOut(); }, 15000);
+  routeTimer = setInterval(() => { detectRoute(false); loadOut(); }, 15000);
   try{
     const r = await api('GET','https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)');
     const d = await r.json(); if(d.user){ $('acc').textContent = d.user.emailAddress; localStorage.setItem('kd_acc', d.user.emailAddress); }
@@ -595,7 +618,7 @@ async function outDelete(o){
 let pending = [], pumping = false, batch = { ok: 0, bad: 0, total: 0 };
 function sendAll(files){
   if(!files.length) return;
-  if($('route-stay').style.display !== 'none') stayHere();   // выбрали файлы во время отсчёта — остаёмся здесь
+  if(routeKind === 'lan') stayHere();   // выбрали файлы во время отсчёта — остаёмся здесь
   if(!pumping){ $('queue').innerHTML = ''; batch = { ok: 0, bad: 0, total: 0 }; }
   for(const f of files){
     const q = document.createElement('div'); q.className = 'q';
@@ -648,6 +671,10 @@ dz.addEventListener('click', () => { pickerAt = Date.now(); });
 $('txt').value = localStorage.getItem('kd_draft') || '';   // черновик переживает обновление входа
 $('txt').addEventListener('input', () => localStorage.setItem('kd_draft', $('txt').value));
 
+if(/[?&]stay=1/.test(location.search)){   // вернулись со страницы Wi-Fi по кнопке «Открыть сайт»
+  sessionStorage.setItem('kd_stay', '1');
+  history.replaceState(null, '', location.pathname + location.hash);
+}
 (function start(){
   const back = readRedirect();
   loadToken();
