@@ -86,20 +86,6 @@ footer a{color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translate(-50%,20px);opacity:0;background:#fff;color:#000;
   padding:11px 18px;border-radius:99px;font-weight:600;font-size:14px;transition:all .25s;pointer-events:none;z-index:9;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-.hello{position:fixed;inset:0;z-index:20;display:none;overflow:auto;background:radial-gradient(700px 320px at 50% -8%,rgba(255,255,255,.1),transparent 70%),#000;
-  padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px)}
-.hello.show{display:flex}
-.hello-in{width:100%;max-width:420px;margin:auto}
-.hello-in>img{display:block;width:76px;height:76px;border-radius:19px;border:1px solid #2a2a2a;margin:0 auto 18px}
-.hello h2{margin:0 0 8px;font-size:25px;line-height:1.25;font-weight:800;text-align:center}
-.hello-p{margin:0 0 24px;font-size:16px;line-height:1.45;color:#b5b5b5;text-align:center}
-.hello .btn{font-size:17px;padding:16px;margin-top:12px}
-.steps{list-style:none;margin:0 0 20px;padding:0;counter-reset:s}
-.steps li{counter-increment:s;position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 14px 56px;margin-bottom:10px;font-size:16px;line-height:1.4;color:#d0d0d0}
-.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:#fff;color:#000;font-weight:800;font-size:15px;display:grid;place-items:center}
-.steps b{color:#fff}
-.steps svg{display:inline-block;vertical-align:-4px;color:#fff}
-.hello-s{font-size:13.5px;line-height:1.45;color:#969696;text-align:center;margin:14px 0 0}
 </style>
 </head>
 <body>
@@ -175,40 +161,6 @@ footer a{color:var(--muted)}
 </section>
 
 <footer>K Drop · <a href="privacy.html">Политика конфиденциальности / Privacy Policy</a> · <a href="mailto:kdrop.app999@gmail.com">kdrop.app999@gmail.com</a></footer>
-</div>
-<div class="hello" id="hello" role="dialog" aria-modal="true">
-  <div class="hello-in" id="hello-os">
-    <img src="icon.png" alt="">
-    <h2>Добро пожаловать<br>в K&nbsp;Drop</h2>
-    <p class="hello-p">Файлы и текст между телефоном и компьютером. Какой у вас телефон?</p>
-    <button class="btn" onclick="helloOs('ios')">iPhone</button>
-    <button class="btn" onclick="helloOs('android')">Android</button>
-  </div>
-  <div class="hello-in" id="hello-ios" style="display:none">
-    <img src="icon.png" alt="">
-    <h2>Добавьте K Drop на экран «Домой»</h2>
-    <p class="hello-p">Так он будет открываться как обычное приложение.</p>
-    <ol class="steps">
-      <li>Нажмите <b>«Поделиться»</b> <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M8 11H6v10h12V11h-2"/></svg> внизу экрана. Если её не видно, сначала нажмите <b>•••</b></li>
-      <li>Выберите <b>«На экран „Домой“»</b> и нажмите <b>«Добавить»</b></li>
-      <li>Откройте K Drop с нового значка и только там войдите в Google</li>
-    </ol>
-    <button class="btn" onclick="helloDone()">Продолжить</button>
-    <p class="hello-s">Открыли ссылку в Telegram или другом приложении? Сначала откройте её в Safari.</p>
-  </div>
-  <div class="hello-in" id="hello-android" style="display:none">
-    <img src="icon.png" alt="">
-    <h2>Добавьте K Drop на главный экран</h2>
-    <p class="hello-p">Так он будет открываться как обычное приложение.</p>
-    <button class="btn" id="install" style="display:none;margin:0 0 16px" onclick="installApp()">Установить K Drop</button>
-    <ol class="steps">
-      <li>Нажмите <b>⋮</b> справа вверху в Chrome</li>
-      <li>Выберите <b>«Добавить на главный экран»</b> или <b>«Установить приложение»</b></li>
-      <li>Откройте K Drop с нового значка и только там войдите в Google</li>
-    </ol>
-    <button class="btn" id="android-go" onclick="helloDone()">Продолжить</button>
-    <p class="hello-s">Открыли ссылку в Telegram или другом приложении? Сначала откройте её в Chrome.</p>
-  </div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -315,20 +267,25 @@ function signOut(){
 }
 // ===== Выбор маршрута =====
 // Компьютер пишет на Диск kdrop-presence.json раз в 30 с. По нему:
-//   та же сеть (совпадает внешний IP)  → прямая передача по Wi-Fi на локальную страницу K Drop
+//   та же сеть (совпадает внешний IP или компьютер видит этот телефон по Wi-Fi, даже через VPN)
+//                                       → прямая передача по Wi-Fi на локальную страницу K Drop
 //   компьютер в сети                    → части через Диск, компьютер принимает их на лету
 //   компьютер не в сети                 → части ждут на Диске, компьютер заберёт при включении
 const LAN_TRY_KEY = 'kd_lan_try';
 let lanTimer = null, routeTimer = null;
 
-let routeKind = '', nearUrl = '';
+let routeKind = '', lanBase = '', sameNet = false, autoUntil = 0;
+// Случайный номер этого браузера: по нему компьютер узнаёт телефон в своей сети, даже если включён VPN
+const randId = () => Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b => b.toString(16).padStart(2, '0')).join('');
+const DEV = localStorage.getItem('kd_dev') || randId();
+localStorage.setItem('kd_dev', DEV);
 function setRoute(kind){
   routeKind = kind;
   const T = {
     check:   ['', 'Проверяю компьютер…', ''],
     lan:     ['on', 'Компьютер рядом', 'Перехожу на быструю передачу по Wi-Fi…', 'Остаться на сайте'],
     near:    ['on', 'Компьютер рядом', 'Вы на сайте: файлы идут через Google Диск. По Wi-Fi быстрее.', 'Передавать по Wi-Fi'],
-    online:  ['far', 'Компьютер в сети', 'Файлы идут через Google Диск и сразу скачиваются на него.'],
+    online:  ['far', 'Компьютер в сети', 'Файлы идут через Google Диск и сразу скачиваются на него.', lanBase && 'Телефон рядом? Передавать по Wi-Fi'],
     offline: ['off', 'Компьютер не в сети', 'Файлы подождут на Google Диске, пока он не включится.'],
   }[kind];
   $('route').style.display = '';
@@ -340,7 +297,31 @@ function setRoute(kind){
   b.textContent = T[3] || '';
   b.onclick = kind === 'lan' ? stayHere : goLan;
 }
-function goLan(){ sessionStorage.removeItem('kd_stay'); location.href = nearUrl; }
+function goLan(){ sessionStorage.removeItem('kd_stay'); localStorage.removeItem('kd_lan_bad'); openLan(); }
+function openLan(){
+  const t = randId();
+  localStorage.setItem('kd_try', JSON.stringify({ t, at: Date.now() }));
+  sessionStorage.setItem(LAN_TRY_KEY, Date.now());   // если Wi-Fi не сработает, «Назад» вернёт сюда без повторного перехода
+  location.href = `${lanBase}/?via=web&dev=${DEV}&try=${t}`;
+}
+// Открылась ли страница Wi-Fi в прошлый раз: компьютер подтверждает переход в поле try.
+// Если нет (например, VPN не пускает в локальную сеть), сутки не переходим сами — только по кнопке.
+function checkLastTry(p, mine){
+  if(!Array.isArray(p.devs)) return;
+  let last = null; try{ last = JSON.parse(localStorage.getItem('kd_try')); }catch(e){}
+  if(!last) return;
+  if(mine && mine.try === last.t) localStorage.removeItem('kd_lan_bad');
+  else if(p.ts * 1000 > last.at + 60 * 1000) localStorage.setItem('kd_lan_bad', Date.now());
+  else return;                                        // подтверждение ещё может прийти
+  localStorage.removeItem('kd_try');
+}
+// Можно ли сейчас уйти на страницу Wi-Fi самим, никому не помешав
+function mayAutoLan(){
+  return Date.now() < autoUntil && !uploading() && document.activeElement !== $('txt') &&
+    Date.now() - pickerAt > 3 * 60 * 1000 && !sessionStorage.getItem('kd_stay') &&
+    Date.now() - Number(sessionStorage.getItem(LAN_TRY_KEY) || 0) > 2 * 60 * 1000 &&
+    Date.now() - Number(localStorage.getItem('kd_lan_bad') || 0) > 24 * 3600 * 1000;
+}
 
 async function readPresence(){
   try{
@@ -413,23 +394,16 @@ async function detectRoute(allowLan){
   renderPcText(p);
   const fresh = p && p.ts && (Date.now() / 1000 - p.ts) < 90;
   pcOnline = !!fresh;
-  if(!fresh){ clearTimeout(lanTimer); nearUrl = ''; setRoute('offline'); return; }
-  if(nearUrl){ if(routeKind !== 'lan') setRoute('near'); return; }   // уже знаем, что рядом, и остались на сайте
-  if(allowLan && !uploading() && p.ip && p.public_ip){
-    const tried = Number(sessionStorage.getItem(LAN_TRY_KEY) || 0);
-    if((await myPublicIp()) === p.public_ip){
-      nearUrl = `http://${p.ip}:${p.port || 8080}/?via=web`;
-      if(sessionStorage.getItem('kd_stay') || Date.now() - tried < 2 * 60 * 1000){ setRoute('near'); return; }
-      setRoute('lan');
-      lanTimer = setTimeout(() => {
-        if(uploading()){ setRoute('near'); return; }
-        sessionStorage.setItem(LAN_TRY_KEY, Date.now());   // если Wi-Fi не сработает, «Назад» вернёт сюда без повторного перехода
-        location.href = nearUrl;
-      }, 2500);
-      return;
-    }
-  }
-  setRoute('online');
+  if(!fresh){ clearTimeout(lanTimer); lanBase = ''; sameNet = false; setRoute('offline'); return; }
+  lanBase = p.ip && !p.ip.startsWith('127.') ? `http://${p.ip}:${p.port || 8080}` : '';
+  const mine = (p.devs || []).find(d => d.id === DEV);
+  checkLastTry(p, mine);
+  if(allowLan && p.public_ip && (await myPublicIp()) === p.public_ip) sameNet = true;
+  if(routeKind === 'lan') return;                       // уже идёт отсчёт до перехода
+  if(!lanBase || !(sameNet || (mine && mine.near && Date.now() / 1000 - p.ts < 60))){ setRoute('online'); return; }
+  if(!mayAutoLan()){ setRoute('near'); return; }
+  setRoute('lan');
+  lanTimer = setTimeout(() => { if(mayAutoLan()) openLan(); else setRoute('near'); }, 2500);
 }
 function stayHere(){
   clearTimeout(lanTimer);
@@ -440,6 +414,7 @@ function stayHere(){
 async function showSend(){
   $('login').style.display='none'; $('send').style.display=''; $('textcard').style.display='';
   setRoute('check');
+  sameNet = false; autoUntil = Date.now() + 60 * 1000;   // позже сами не уходим: человек уже чем-то занят
   detectRoute(true); loadOut();
   clearInterval(routeTimer);
   routeTimer = setInterval(() => { detectRoute(false); loadOut(); }, 15000);
@@ -725,44 +700,10 @@ if(/[?&]stay=1/.test(location.search)){   // вернулись со стран�
   sessionStorage.setItem('kd_stay', '1');
   history.replaceState(null, '', location.pathname + location.hash);
 }
-// ===== Приветствие: один раз, при самом первом заходе с телефона =====
-// Не показываем: на компьютере, тем, кто уже входил, и внутри приложения с экрана «Домой»
-// (у него на iPhone своя память, и без этой проверки окно появилось бы второй раз).
-const inApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-const isPhone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-let installEvent = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; showInstall(); });
-window.addEventListener('appinstalled', () => { installEvent = null; helloDone(); });
-function showInstall(){   // Android умеет ставить одной кнопкой; «Продолжить» тогда второстепенная
-  $('install').style.display = installEvent ? '' : 'none';
-  $('android-go').classList.toggle('sec', !!installEvent);
-}
-async function installApp(){
-  const e = installEvent;
-  if(!e) return;
-  installEvent = null;   // событие одноразовое
-  e.prompt();
-  await e.userChoice;
-  showInstall();
-}
-function homeTip(){
-  if(inApp){ $('tip-home').style.display = 'none'; return; }
-  if(localStorage.getItem('kd_os') === 'android' || /Android/i.test(navigator.userAgent)) $('tip-how').textContent = '(⋮ → «Добавить на главный экран»)';
-}
-function helloOs(os){
-  localStorage.setItem('kd_os', os);
-  localStorage.setItem('kd_hello', '1');   // выбор сделан — больше не показываем, даже если страницу закроют без «Продолжить»
-  $('hello-os').style.display = 'none';
-  $('hello-' + os).style.display = '';
-  $('hello').scrollTop = 0;
-  homeTip();
-}
-function helloDone(){ $('hello').classList.remove('show'); document.body.style.overflow = ''; }
-homeTip();
-if(isPhone && !inApp && !localStorage.getItem('kd_hello') && localStorage.getItem('kd_in') !== '1' && location.hash.length < 2){
-  $('hello').classList.add('show');
-  document.body.style.overflow = 'hidden';
-}
+// Подсказка про экран «Домой» внизу страницы; внутри приложения со значка она не нужна
+if(navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) $('tip-home').style.display = 'none';
+else if(/Android/i.test(navigator.userAgent)) $('tip-how').textContent = '(⋮ → «Добавить на главный экран»)';
+['kd_hello', 'kd_os'].forEach(k => localStorage.removeItem(k));   // остались от прежнего приветствия
 
 (function start(){
   const back = readRedirect();
