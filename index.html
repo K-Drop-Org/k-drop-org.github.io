@@ -48,6 +48,16 @@ header img{width:46px;height:46px;border-radius:12px;border:1px solid #2a2a2a}
 .status div{flex:1;min-width:0}
 .status b{display:block;font-size:16px;line-height:1.3;color:var(--text)}
 .status span{display:block;font-size:14px;line-height:1.4;color:#b5b5b5;margin-top:2px}
+.or{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:12.5px;color:var(--dim)}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+summary{font-size:13.5px;color:var(--muted);cursor:pointer}
+#lip{flex:1;min-width:0;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:11px 12px;font:inherit;font-size:16px;outline:none}
+.rf{flex:none;width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--text);cursor:pointer}
+.rf:active{background:var(--line)}
+.rf.spin svg{animation:rf .8s linear infinite}
+@keyframes rf{to{transform:rotate(360deg)}}
+.vpn{margin:-4px 0 14px;padding:11px 15px;border:1px solid rgba(250,204,21,.35);border-radius:14px;background:rgba(250,204,21,.07);font-size:13.5px;line-height:1.45;color:#d6d0b8}
+.vpn b{color:#facc15}
 .pc{display:none;background:var(--card2);border-radius:14px;padding:12px;margin-bottom:12px}
 .pc-l{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
 .pc-t{font-size:14.5px;white-space:pre-wrap;word-break:break-word;max-height:160px;overflow:auto;margin-bottom:10px}
@@ -63,6 +73,7 @@ textarea::placeholder{color:var(--dim)}
 .drop b{font-size:16px}
 .drop span{font-size:13px;color:var(--muted)}
 input[type=file]{display:none}
+.pick{margin-top:10px}
 .sum{display:none;margin-top:14px;font-size:14px;font-weight:700}
 .queue{margin-top:12px;display:flex;flex-direction:column;gap:8px}
 .q{background:var(--card2);border-radius:12px;padding:10px 12px}
@@ -103,13 +114,35 @@ footer a{color:var(--muted)}
   <h2>Войдите в Google</h2>
   <p class="p">Файлы попадут в папку <b>K Drop</b> на вашем Google Диске. Компьютер начнёт скачивать их сразу, ещё во время отправки, а если он выключен — заберёт при включении.</p>
   <button class="btn" id="signin">Войти через Google</button>
+  <div class="or">или без Google</div>
+  <button class="btn sec" id="golocal">Передавать локально (через Wi-Fi)</button>
+  <p class="p" style="margin:10px 0 0;font-size:13px">Только когда устройства рядом и в одной сети Wi-Fi. Вход не нужен.</p>
+</section>
+
+<section id="local" style="display:none">
+  <div class="status" id="lst">
+    <i></i>
+    <div><b id="lst-t"></b><span id="lst-s"></span></div>
+    <button class="rf" id="lrefresh" aria-label="Проверить ещё раз" title="Проверить ещё раз"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
+  </div>
+  <div class="card">
+    <h2>Передача по Wi-Fi</h2>
+    <p class="p">На компьютере должен быть запущен K Drop, а оба устройства подключены к одной сети Wi-Fi. На телефоне выключите VPN.</p>
+    <button class="btn" id="lopen">Подключиться к компьютеру</button>
+    <details class="mt"><summary>Не находит? Ввести адрес компьютера</summary>
+      <p class="p" style="margin:10px 0 8px">Он написан в окне K Drop: «без интернета, по Wi-Fi…» или под «Откройте на телефоне».</p>
+      <form id="laddr" style="display:flex;gap:8px"><input id="lip" inputmode="decimal" autocomplete="off" placeholder="192.168.1.5"><button class="btn" style="width:auto">Открыть</button></form>
+    </details>
+  </div>
+  <button class="btn sec" id="lback" style="margin-bottom:14px">Войти через Google вместо этого</button>
 </section>
 
 <div class="status" id="route" style="display:none">
   <i></i>
-  <div><b id="route-t">Проверяю компьютер…</b><span id="route-s"></span>
-    <button class="btn sec" id="route-btn" style="display:none;margin-top:10px"></button></div>
+  <div><b id="route-t">Проверяю компьютер…</b><span id="route-s"></span></div>
+  <button class="rf" id="refresh" aria-label="Проверить ещё раз" title="Проверить ещё раз"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
 </div>
+<div class="vpn" id="vpn" style="display:none"><b>Пользуетесь VPN?</b> Один раз откройте K Drop рядом с компьютером <b>без VPN</b>. Телефон запомнится, и дальше в этой сети Wi-Fi файлы пойдут напрямую, даже когда VPN включён.</div>
 
 <section class="card" id="send" style="display:none">
   <div class="acc" style="margin-bottom:10px"><i></i><span id="acc">Google Диск подключён</span><button onclick="signOut()">Выйти</button></div>
@@ -119,6 +152,8 @@ footer a{color:var(--muted)}
     <span>Можно сразу несколько · оригинальное качество</span>
   </label>
   <input id="fi" type="file" multiple>
+  <button class="btn sec pick" id="pickdir"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Выбрать папку</button>
+  <input id="fd" type="file" webkitdirectory multiple>
   <div class="warn" id="reauth">
     <p>Вход в Google истёк — отправка на паузе. Нажмите, чтобы продолжить с того же места.</p>
     <button class="btn" onclick="resumeAuth()">Продолжить</button>
@@ -263,7 +298,7 @@ function signOut(){
   ['kd_tok','kd_in','kd_acc','kd_silent','kd_state'].forEach(k => localStorage.removeItem(k));
   token=null; tokenExp=0; folderPromise=null; clearInterval(routeTimer);
   $('send').style.display='none'; $('login').style.display=''; $('textcard').style.display='none';
-  outs.clear(); renderOut(); clearTimeout(lanTimer); $('route').style.display='none';
+  outs.clear(); renderOut(); clearTimeout(lanTimer); $('route').style.display='none'; $('vpn').style.display='none';
 }
 // ===== Выбор маршрута =====
 // Компьютер пишет на Диск kdrop-presence.json раз в 30 с. По нему:
@@ -274,53 +309,65 @@ function signOut(){
 const LAN_TRY_KEY = 'kd_lan_try';
 let lanTimer = null, routeTimer = null;
 
-let routeKind = '', lanBase = '', sameNet = false, autoUntil = 0;
+let routeKind = '', lanBase = '', sameNet = false, known = false, checking = false, pressed = false, checkedAt = 0, myIp = null, myIpAt = 0;
+let left = false;   // уже открывали Wi-Fi: в приложении на iPhone он поверх этой страницы, и сама она больше не переходит, пока её не тронут
 // Случайный номер этого браузера: по нему компьютер узнаёт телефон в своей сети, даже если включён VPN
 const randId = () => Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b => b.toString(16).padStart(2, '0')).join('');
 const DEV = localStorage.getItem('kd_dev') || randId();
 localStorage.setItem('kd_dev', DEV);
+const IOS_APP = navigator.standalone === true;
 function setRoute(kind){
   routeKind = kind;
+  const near = uploading() ? 'Закончу отправку и сам перейду на быструю передачу по Wi-Fi.'
+    : lanBad() ? 'Страница Wi-Fi не открылась. Выключите VPN на телефоне и нажмите ↻. Пока файлы идут через Google Диск.'
+    : left || Date.now() - Number(sessionStorage.getItem(LAN_TRY_KEY) || 0) < 2 * 60 * 1000 ? 'Выберите файлы или нажмите ↻ — откроется быстрая передача по Wi-Fi.'
+    : 'Сейчас перейду на быструю передачу по Wi-Fi.';
   const T = {
     check:   ['', 'Проверяю компьютер…', ''],
-    lan:     ['on', 'Компьютер рядом', 'Перехожу на быструю передачу по Wi-Fi…', 'Остаться на сайте'],
-    near:    ['on', 'Компьютер рядом', 'Вы на сайте: файлы идут через Google Диск. По Wi-Fi быстрее.', 'Передавать по Wi-Fi'],
-    online:  ['far', 'Компьютер в сети', 'Файлы идут через Google Диск и сразу скачиваются на него.', lanBase && 'Телефон рядом? Передавать по Wi-Fi'],
+    lan:     ['on', 'Компьютер рядом', 'Открываю быструю передачу по Wi-Fi…'],
+    near:    ['on', 'Компьютер рядом', near],
+    online:  ['far', 'Компьютер в сети', 'Файлы идут через Google Диск и сразу скачиваются на него.'],
     offline: ['off', 'Компьютер не в сети', 'Файлы подождут на Google Диске, пока он не включится.'],
   }[kind];
   $('route').style.display = '';
   $('route').className = 'status ' + T[0];
   $('route-t').textContent = T[1];
   $('route-s').textContent = T[2];
-  const b = $('route-btn');
-  b.style.display = T[3] ? '' : 'none';
-  b.textContent = T[3] || '';
-  b.onclick = kind === 'lan' ? stayHere : goLan;
+  $('vpn').style.display = known || kind === 'check' || kind === 'lan' ? 'none' : '';
 }
-function goLan(){ sessionStorage.removeItem('kd_stay'); localStorage.removeItem('kd_lan_bad'); openLan(); }
-function openLan(){
+// text — неотправленный текст: страница Wi-Fi получит его и сама отправит (send) или покажет в поле
+function openLan(text, send){
   const t = randId();
-  localStorage.setItem('kd_try', JSON.stringify({ t, at: Date.now() }));
-  sessionStorage.setItem(LAN_TRY_KEY, Date.now());   // если Wi-Fi не сработает, «Назад» вернёт сюда без повторного перехода
-  location.href = `${lanBase}/?via=web&dev=${DEV}&try=${t}`;
+  localStorage.setItem('kd_try', JSON.stringify({ t, at: Date.now(), base: lanBase }));
+  sessionStorage.setItem(LAN_TRY_KEY, Date.now());   // «Назад» вернёт сюда без мгновенного повторного перехода
+  left = true;
+  if(text === undefined) text = $('txt').value.trim();
+  const tail = text && text.length < 4000 ? (send ? '#send=' : '#text=') + encodeURIComponent(text) : '';
+  if(tail){ localStorage.removeItem('kd_draft'); $('txt').value = ''; }
+  location.href = `${lanBase}/?via=web&dev=${DEV}&try=${t}${IOS_APP ? '&app=1' : ''}${tail}`;
 }
 // Открылась ли страница Wi-Fi в прошлый раз: компьютер подтверждает переход в поле try.
-// Если нет (например, VPN не пускает в локальную сеть), сутки не переходим сами — только по кнопке.
+// Если нет (например, VPN не пускает в локальную сеть), сутки не переходим по этому адресу сами — только по кнопке ↻.
 function checkLastTry(p, mine){
   if(!Array.isArray(p.devs)) return;
   let last = null; try{ last = JSON.parse(localStorage.getItem('kd_try')); }catch(e){}
   if(!last) return;
   if(mine && mine.try === last.t) localStorage.removeItem('kd_lan_bad');
-  else if(p.ts * 1000 > last.at + 60 * 1000) localStorage.setItem('kd_lan_bad', Date.now());
+  else if(p.ts * 1000 > last.at + 60 * 1000) localStorage.setItem('kd_lan_bad', JSON.stringify({ at: Date.now(), base: last.base || lanBase }));
   else return;                                        // подтверждение ещё может прийти
   localStorage.removeItem('kd_try');
 }
-// Можно ли сейчас уйти на страницу Wi-Fi самим, никому не помешав
+function lanBad(){
+  try{ const b = JSON.parse(localStorage.getItem('kd_lan_bad')); return !!b && b.base === lanBase && Date.now() - b.at < 24 * 3600 * 1000; }catch(e){ return false; }
+}
+function forgetTries(){ localStorage.removeItem('kd_lan_bad'); localStorage.removeItem('kd_try'); sessionStorage.removeItem(LAN_TRY_KEY); left = false; }
+// Компьютер рядом, и ничто не мешает открыть страницу Wi-Fi по нажатию
+function lanReady(){ return (routeKind === 'near' || routeKind === 'lan') && !!lanBase && !lanBad() && !uploading(); }
+// Можно ли уйти на неё самим, никому не помешав
 function mayAutoLan(){
-  return Date.now() < autoUntil && !uploading() && document.activeElement !== $('txt') &&
-    Date.now() - pickerAt > 3 * 60 * 1000 && !sessionStorage.getItem('kd_stay') &&
-    Date.now() - Number(sessionStorage.getItem(LAN_TRY_KEY) || 0) > 2 * 60 * 1000 &&
-    Date.now() - Number(localStorage.getItem('kd_lan_bad') || 0) > 24 * 3600 * 1000;
+  return !uploading() && !lanBad() && !left && !document.hidden &&
+    !(document.activeElement === $('txt') && $('txt').value.trim()) && Date.now() - pickerAt > 3 * 60 * 1000 &&
+    Date.now() - Number(sessionStorage.getItem(LAN_TRY_KEY) || 0) > 2 * 60 * 1000;
 }
 
 async function readPresence(){
@@ -348,8 +395,15 @@ async function createPresence(){
   if(st < 200 || st >= 300) presenceCreated = false;
 }
 
+// Два сервиса сразу: одного могут не пускать VPN или оператор
 async function myPublicIp(){
-  try{ return (await (await fetch('https://api.ipify.org?format=json', { cache: 'no-store' })).json()).ip; }catch(e){ return null; }
+  const ask = async (url, pick) => {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 5000);
+    try{ const ip = pick(await (await fetch(url, { cache: 'no-store', signal: ac.signal })).text()); if(!/^[0-9.]{7,15}$/.test(ip)) throw 0; return ip; } finally{ clearTimeout(t); }
+  };
+  try{
+    return await Promise.any([ask('https://api.ipify.org?format=json', t => JSON.parse(t).ip), ask('https://ipv4.icanhazip.com/', t => t.trim())]);
+  }catch(e){ return null; }
 }
 
 function uploading(){ return textBusy || outBusy() || !!document.querySelector('.q:not(.done):not(.fail)'); }
@@ -377,6 +431,7 @@ async function sendText(){
   const el = $('txt');
   const text = el.value;
   if(!text.trim()) return;
+  if(lanReady() && text.length < 4000){ openLan(text, true); return; }
   const btn = $('sendtxt'); btn.disabled = true; textBusy = true;
   try{
     const folder = await ensureFolder();
@@ -389,41 +444,165 @@ async function sendText(){
   btn.disabled = false; textBusy = false;
 }
 
-async function detectRoute(allowLan){
+async function detectRoute(checkIp, quiet){
   const p = await readPresence();
   renderPcText(p);
   const fresh = p && p.ts && (Date.now() / 1000 - p.ts) < 90;
   pcOnline = !!fresh;
-  if(!fresh){ clearTimeout(lanTimer); lanBase = ''; sameNet = false; setRoute('offline'); return; }
+  if(!fresh){
+    clearTimeout(lanTimer); lanBase = ''; sameNet = false;
+    if(!quiet) setRoute('offline');
+    return p;
+  }
   lanBase = p.ip && !p.ip.startsWith('127.') ? `http://${p.ip}:${p.port || 8080}` : '';
   const mine = (p.devs || []).find(d => d.id === DEV);
+  known = !!mine;
   checkLastTry(p, mine);
-  if(allowLan && p.public_ip && (await myPublicIp()) === p.public_ip) sameNet = true;
-  if(routeKind === 'lan') return;                       // уже идёт отсчёт до перехода
-  if(!lanBase || !(sameNet || (mine && mine.near && Date.now() / 1000 - p.ts < 60))){ setRoute('online'); return; }
-  if(!mayAutoLan()){ setRoute('near'); return; }
+  if(checkIp || Date.now() - myIpAt > 30 * 1000){ myIp = await myPublicIp(); myIpAt = Date.now(); }   // телефон мог перейти в другую сеть
+  sameNet = !!p.public_ip && myIp === p.public_ip;
+  if(routeKind === 'lan') return p;                     // уже переходим
+  if(!lanBase || !(sameNet || (mine && mine.near && Date.now() / 1000 - p.ts < 60))){ if(!quiet) setRoute('online'); return p; }
+  if(!mayAutoLan()){ setRoute('near'); return p; }
   setRoute('lan');
-  lanTimer = setTimeout(() => { if(mayAutoLan()) openLan(); else setRoute('near'); }, 2500);
+  lanTimer = setTimeout(() => { if(mayAutoLan()) openLan(); else setRoute('near'); }, 600);
+  return p;
 }
-function stayHere(){
-  clearTimeout(lanTimer);
-  sessionStorage.setItem('kd_stay', '1');
-  setRoute('near');
+// Проверка прямо сейчас: просим компьютер посмотреть, рядом ли телефон (файл kdping_… на Диске),
+// и часто читаем ответ. Так ноутбук, который только что поставили рядом, находится за секунды.
+async function recheck(manual){
+  if(!tokenValid()) return;
+  if(checking){ if(manual) pressed = true; return; }   // нажали ↻ во время проверки: прервём её и начнём полную
+  checking = true; checkedAt = Date.now();
+  $('refresh').classList.add('spin');
+  if(manual){ forgetTries(); pickerAt = 0; clearTimeout(lanTimer); setRoute('check'); }
+  let pingId = null;
+  pressed = false;
+  try{
+    await detectRoute(true, true);
+    const done = () => routeKind === 'lan' || routeKind === 'near';
+    if(!done() && (pcOnline || manual)){
+      const id = randId(), end = Date.now() + 20000, folder = await ensureFolder();
+      const r = await api('POST', 'https://www.googleapis.com/drive/v3/files?fields=id',
+        JSON.stringify({ name: 'kdping_' + id, parents: [folder], mimeType: 'application/json', appProperties: { kdrop: '1', kind: 'ping' } }), { 'Content-Type': 'application/json' });
+      if(r.ok) pingId = (await r.json()).id;
+      if(!manual) setRoute(pcOnline ? 'online' : 'offline');
+      while(pingId && !done() && !pressed && Date.now() < end){
+        await sleep(2000);
+        const p = await detectRoute(false, true);
+        if(p && p.ping === id){ pingId = null; break; }   // компьютер ответил и сам удалил просьбу
+      }
+    }
+    if(!done()) setRoute(pcOnline ? 'online' : 'offline');
+  }catch(e){ if(routeKind === 'check') setRoute('offline'); }
+  if(pingId && (!pcOnline || pressed)) api('DELETE', 'https://www.googleapis.com/drive/v3/files/' + pingId).catch(() => {});
+  checking = false;
+  $('refresh').classList.remove('spin');
+  if(pressed) recheck(true);
 }
 
 async function showSend(){
   $('login').style.display='none'; $('send').style.display=''; $('textcard').style.display='';
   setRoute('check');
-  sameNet = false; autoUntil = Date.now() + 60 * 1000;   // позже сами не уходим: человек уже чем-то занят
-  detectRoute(true); loadOut();
+  sameNet = false;
+  recheck(false); loadOut();
   clearInterval(routeTimer);
-  routeTimer = setInterval(() => { detectRoute(false); loadOut(); }, 15000);
+  routeTimer = setInterval(() => { if(!checking) detectRoute(false); loadOut(); }, 15000);
   try{
     const r = await api('GET','https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)');
     const d = await r.json(); if(d.user){ $('acc').textContent = d.user.emailAddress; localStorage.setItem('kd_acc', d.user.emailAddress); }
   }catch(e){}
 }
-$('signin').onclick = () => goGoogle(false);
+$('signin').onclick = () => { localStorage.removeItem('kd_local'); goGoogle(false); };
+
+// ===== Только Wi-Fi, без входа в Google =====
+// Без Диска узнать адрес компьютера неоткуда, поэтому пробуем прошлый адрес и имя kdrop.local.
+// Chrome умеет проверить их прямо отсюда (разрешение «Доступ к локальной сети»). Другие браузеры не пускают
+// https-страницу в локальную сеть: там открываем страницу компьютера в новой вкладке и ждём от неё сообщения.
+const LOCAL_HOST = 'http://kdrop.local:8080';
+const BASE_RE = /^http:\/\/(10|127|169\.254|172\.(1[6-9]|2\d|3[01])|192\.168)(\.\d{1,3}){2,3}:\d{1,5}$/;
+let lna = null, localWin = null, localBusy = false, localOk = null;
+async function lnaState(){
+  for(const name of ['local-network', 'local-network-access']) try{ return lna = (await navigator.permissions.query({ name })).state; }catch(e){}
+  return lna = null;
+}
+lnaState();   // заранее: после ожидания Safari не дал бы открыть вкладку
+function setLocal(kind, note){
+  const T = {
+    idle: ['', 'Компьютер ещё не проверен', 'Нажмите «Подключиться к компьютеру».'],
+    check: ['', 'Ищу компьютер рядом…', note || 'Если браузер спросит про доступ к локальной сети, нажмите «Разрешить».'],
+    on: ['on', 'Компьютер рядом', note || 'Открываю передачу по Wi-Fi…'],
+    off: ['off', 'Компьютер не рядом', note || 'Передача не идёт. Проверьте, что K Drop запущен, сеть Wi-Fi одна и та же, а VPN на телефоне выключен.'],
+  }[kind];
+  $('lst').className = 'status ' + T[0]; $('lst-t').textContent = T[1]; $('lst-s').textContent = T[2];
+  $('lrefresh').classList.toggle('spin', kind === 'check');
+}
+function showLocal(){
+  localStorage.setItem('kd_local', '1');
+  $('login').style.display = 'none'; $('tip-home').style.display = 'none'; $('local').style.display = '';
+  setLocal('idle');
+}
+const localUrl = base => `${base}/?via=web&local=1&dev=${DEV}${IOS_APP ? '&app=1' : ''}`;
+function localBases(only){
+  const last = localStorage.getItem('kd_base') || '';
+  return only ? [only] : BASE_RE.test(last) ? [last, LOCAL_HOST] : [LOCAL_HOST];
+}
+async function probeLocal(bases, ms){
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  try{
+    return await Promise.any(bases.map(async b => {
+      const d = await (await fetch(b + '/api/near', { cache: 'no-store', signal: ac.signal, targetAddressSpace: 'local' })).json();
+      if(d.app !== 'kdrop') throw 0;
+      const byIp = `http://${d.ip}:${d.port}`;
+      return BASE_RE.test(byIp) ? byIp : b;
+    }));
+  }catch(e){ return null; } finally{ clearTimeout(t); }
+}
+async function connectLocal(only){
+  if(localBusy) return;
+  localBusy = true; setLocal('check');
+  const bases = localBases(only);
+  if(lna && lna !== 'denied'){
+    const base = await probeLocal(bases, lna === 'prompt' ? 30000 : 5000);
+    if(base || await lnaState() !== 'denied'){
+      localBusy = false;
+      if(!base){ setLocal('off'); return; }
+      localStorage.setItem('kd_base', base); setLocal('on');
+      location.href = localUrl(base);
+      return;
+    }
+    localBusy = false; setLocal('off', 'Браузеру запрещён доступ к локальной сети. Нажмите «Подключиться к компьютеру» ещё раз.');
+    return;
+  }
+  localOk = null; setLocal('check', 'Открываю страницу компьютера и жду ответа…');
+  localWin = window.open(localUrl(bases[0]), '_blank');
+  if(!localWin && !IOS_APP){ localBusy = false; setLocal('off', 'Браузер не дал открыть вкладку. Разрешите всплывающие окна для этого сайта и попробуйте ещё раз.'); return; }
+  if(!localWin) location.href = localUrl(bases[0]);
+  for(let i = 0; i < bases.length && !localOk; i++){
+    if(i && IOS_APP) break;                              // там вкладка лежит поверх, и её не видно: не трогаем
+    if(i) try{ localWin.location.href = localUrl(bases[i]); }catch(e){}
+    for(let end = Date.now() + 8000; !localOk && Date.now() < end; ) await sleep(200);
+  }
+  localBusy = false;
+  if(localOk){ setLocal('on', 'Передача по Wi-Fi открыта в соседней вкладке.'); return; }
+  if(!IOS_APP) try{ localWin.close(); }catch(e){}
+  if(!only) localStorage.removeItem('kd_base');          // адрес мог смениться: в следующий раз ищем по имени
+  setLocal('off', IOS_APP ? 'Связь не подтверждена. Если страница передачи не открылась, компьютер не рядом и передача не идёт.' : '');
+}
+addEventListener('message', e => {
+  if(!localWin || e.source !== localWin || !e.data || e.data.kdrop !== 1) return;
+  localOk = true;
+  if(BASE_RE.test(e.data.base)) localStorage.setItem('kd_base', e.data.base);
+  if(!localBusy) setLocal('on', 'Передача по Wi-Fi открыта в соседней вкладке.');
+});
+$('golocal').onclick = () => { showLocal(); connectLocal(); };
+$('lopen').onclick = $('lrefresh').onclick = () => connectLocal();
+$('lback').onclick = () => { localStorage.removeItem('kd_local'); $('local').style.display = 'none'; $('login').style.display = ''; };
+$('laddr').onsubmit = e => {
+  e.preventDefault();
+  const m = /^(?:http:\/\/)?([\d.]+)(?::(\d+))?\/?$/.exec($('lip').value.trim().replace(/,/g, '.')), base = m && `http://${m[1]}:${m[2] || 8080}`;
+  if(!base || !BASE_RE.test(base)){ toast('Адрес выглядит так: 192.168.1.5'); return; }
+  connectLocal(base);
+};
 
 // ===== Запросы к Drive =====
 async function api(method, url, body, headers){
@@ -501,6 +680,7 @@ async function sendFile(file, ui){
   const total = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
   const meta = { transfer_id: tid, filename: file.name, total_size: file.size, chunk_size: CHUNK_SIZE,
                  total_chunks: total, sha256: '', created_at: Math.floor(Date.now() / 1000) };
+  if(file.kdDir){ meta.folder = file.kdDir; meta.batch = file.kdBatch; }
 
   // 1. Манифест — первым, чтобы компьютер сразу начал готовиться к приёму
   await uploadWithRetry({ name: tid + '.meta.json', parents: [folder], mimeType: 'application/json',
@@ -641,17 +821,20 @@ async function outDelete(o){
 // Маленькие файлы (в одну часть) уходят по FILES_PARALLEL сразу, большие — по одному: им нужен весь канал.
 // Можно добавлять новые файлы, пока идёт отправка прежних.
 let pending = [], pumping = false, batch = { ok: 0, bad: 0, total: 0 };
-function sendAll(files){
+function fileRow(f){
+  const q = document.createElement('div'); q.className = 'q';
+  q.innerHTML = '<div class="q-top"><span class="q-name"></span><span class="q-st">ожидание</span></div><div class="bar"><div></div></div>';
+  q.querySelector('.q-name').textContent = f.name;
+  $('queue').appendChild(q);
+  return { el: q, st: q.querySelector('.q-st'), bar: q.querySelector('.bar div') };
+}
+function sendAll(files, folder){
   if(!files.length) return;
-  if(routeKind === 'lan') stayHere();   // выбрали файлы во время отсчёта — остаёмся здесь
+  if(routeKind === 'lan'){ clearTimeout(lanTimer); routeKind = 'near'; }   // выбрали файлы за миг до перехода — отправляем отсюда
+  pickerAt = 0;
   if(!pumping){ $('queue').innerHTML = ''; batch = { ok: 0, bad: 0, total: 0 }; }
-  for(const f of files){
-    const q = document.createElement('div'); q.className = 'q';
-    q.innerHTML = '<div class="q-top"><span class="q-name"></span><span class="q-st">ожидание</span></div><div class="bar"><div></div></div>';
-    q.querySelector('.q-name').textContent = f.name;
-    $('queue').appendChild(q);
-    pending.push({ file: f, ui: { el: q, st: q.querySelector('.q-st'), bar: q.querySelector('.bar div') } });
-  }
+  if(folder) folderRow(folder, files);
+  for(const f of files) pending.push({ file: f, ui: folder ? null : fileRow(f) });
   batch.total += files.length;
   showSum();
   if(!pumping) pump();
@@ -661,14 +844,17 @@ function showSum(){
   $('sum').textContent = `Отправлено ${batch.ok} из ${batch.total}` + (batch.bad ? ` · ошибок: ${batch.bad}` : '');
 }
 async function sendOne(p){
+  if(!p.ui) p.ui = fileRow(p.file);
   try{
     await sendFile(p.file, p.ui);
     p.ui.el.classList.add('done'); p.ui.bar.style.width = '100%';
     p.ui.st.textContent = '✓ ' + fmt(p.file.size);
     batch.ok++;
+    if(p.file.kdDone){ p.file.kdDone(true); p.ui.el.remove(); }
   }catch(e){
     p.ui.el.classList.add('fail'); p.ui.st.textContent = 'Ошибка';
     batch.bad++;
+    if(p.file.kdDone) p.file.kdDone(false);
   }
   showSum();
 }
@@ -690,14 +876,66 @@ const dz = $('dz');
 ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('hover'); }));
 dz.addEventListener('drop', e => sendAll(Array.from(e.dataTransfer.files)));
 
+// ===== Папки =====
+// Браузер отдаёт файлы папки с путями («Отпуск/Фото/1.jpg»); компьютер по ним воссоздаёт папку.
+// batch связывает файлы одной отправки: вторая отправка той же папки ляжет рядом, а не смешается с первой.
+const iosVer = /(?:iPhone|iPad|iPod).* OS (\d+)_(\d+)/.exec(navigator.userAgent);
+const canDir = 'webkitdirectory' in $('fd') && !(iosVer && (+iosVer[1] < 18 || (+iosVer[1] === 18 && +iosVer[2] < 4)));
+$('pickdir').onclick = () => {
+  if(!canDir){ toast(iosVer ? 'Для папок нужна iOS 18.4 или новее' : 'Обновите браузер: он не умеет папки'); return; }
+  if(lanReady()){ openLan(); return; }
+  pickerAt = Date.now();
+  $('fd').click();
+};
+$('fd').addEventListener('change', function(){
+  const files = Array.from(this.files).filter(f => !/^(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(f.name));
+  this.value = '';
+  if(!files.length){ toast('В папке нет файлов'); return; }
+  const groups = new Map(), plain = [];
+  const batch = Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b => b.toString(16).padStart(2, '0')).join('');
+  for(const f of files){
+    const p = (f.webkitRelativePath || '').split('/').filter(Boolean);
+    if(p.length < 2){ plain.push(f); continue; }              // телефон отдал просто файлы
+    if(!groups.has(p[0])) groups.set(p[0], []);
+    f.kdDir = p.slice(0, -1).join('/'); f.kdBatch = batch;
+    groups.get(p[0]).push(f);
+  }
+  for(const [name, list] of groups) sendAll(list, name);
+  if(plain.length) sendAll(plain);
+});
+// Одна строка на всю папку; строки отдельных файлов видны, только пока файл отправляется
+function folderRow(name, list){
+  const q = document.createElement('div'); q.className = 'q';
+  q.innerHTML = '<div class="q-top"><span class="q-name"></span><span class="q-st"></span></div><div class="bar"><div></div></div>';
+  q.querySelector('.q-name').textContent = 'Папка «' + name + '»';
+  $('queue').appendChild(q);
+  let ok = 0, bad = 0;
+  const show = () => {
+    q.querySelector('.q-st').textContent = ok + ' из ' + list.length + (bad ? ' · ошибок: ' + bad : '');
+    q.querySelector('.bar div').style.width = Math.floor((ok + bad) * 100 / list.length) + '%';
+    if(ok + bad === list.length) q.classList.add(bad ? 'fail' : 'done');
+  };
+  for(const f of list) f.kdDone = good => { good ? ok++ : bad++; show(); };
+  show();
+}
+
 window.addEventListener('beforeunload', e => { if(uploading()){ e.preventDefault(); e.returnValue=''; } });
 
-dz.addEventListener('click', () => { pickerAt = Date.now(); });
+// Компьютер рядом — выбор файлов сразу на странице Wi-Fi, а не через Диск
+dz.addEventListener('click', e => { if(lanReady()){ e.preventDefault(); openLan(); } else pickerAt = Date.now(); });
+for(const id of ['fi', 'fd']) $(id).addEventListener('cancel', () => { pickerAt = 0; });
+$('refresh').onclick = () => { if(uploading()) toast('Дождитесь конца отправки'); else recheck(true); };
+addEventListener('pointerdown', () => { left = false; }, true);
+// Вернулись к странице или сменили сеть — проверяем заново
+const again = () => { if(!document.hidden && $('send').style.display !== 'none' && Date.now() - checkedAt > 20000) recheck(false); };
+document.addEventListener('visibilitychange', again);
+addEventListener('pageshow', e => { if(e.persisted){ routeKind = ''; again(); } });
+addEventListener('online', () => { myIpAt = 0; setTimeout(again, 1500); });
 $('txt').value = localStorage.getItem('kd_draft') || '';   // черновик переживает обновление входа
 $('txt').addEventListener('input', () => localStorage.setItem('kd_draft', $('txt').value));
 
-if(/[?&]stay=1/.test(location.search)){   // вернулись со страницы Wi-Fi по кнопке «Открыть сайт»
-  sessionStorage.setItem('kd_stay', '1');
+if(/[?&](stay|lost)=1/.test(location.search)){   // страница Wi-Fi потеряла связь и вернула сюда: сразу обратно не уходим
+  sessionStorage.setItem(LAN_TRY_KEY, Date.now());
   history.replaceState(null, '', location.pathname + location.hash);
 }
 // Подсказка про экран «Домой» внизу страницы; внутри приложения со значка она не нужна
@@ -708,7 +946,12 @@ else if(/Android/i.test(navigator.userAgent)) $('tip-how').textContent = '(⋮ �
 (function start(){
   const back = readRedirect();
   loadToken();
-  if(tokenValid()){ showSend(); return; }
+  if(tokenValid()){ localStorage.removeItem('kd_local'); showSend(); return; }
+  if(!back && localStorage.getItem('kd_local') === '1'){
+    showLocal();
+    lnaState().then(st => { if(st === 'granted') connectLocal(); });   // иначе нужна вкладка, а её можно открыть только по нажатию
+    return;
+  }
   if(back === 'fail') toast('Вход не выполнен');
   if(back === 'again') toast('Google просит войти ещё раз');
   if(back) return;                                          // Google не дал ключ — ждём нажатия кнопки
