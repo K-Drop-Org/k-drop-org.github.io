@@ -446,6 +446,7 @@ async function sendText(){
 
 async function detectRoute(checkIp, quiet){
   const p = await readPresence();
+  if(p && Array.isArray(p.stop)) p.stop.forEach(stopQueue);
   renderPcText(p);
   const fresh = p && p.ts && (Date.now() / 1000 - p.ts) < 90;
   pcOnline = !!fresh;
@@ -631,6 +632,25 @@ async function findFolder(){
   return (await c.json()).id;
 }
 
+// Очередь отправки: на компьютере могут нажать «Остановить приём», тогда её номер придёт в поле stop файла присутствия
+let queueId = '';
+const stopped = new Set(), xhrs = new Set();
+function stopQueue(sid){
+  if(stopped.has(sid)) return;
+  stopped.add(sid);
+  if(sid !== queueId || !pumping) return;
+  const gone = pending.filter(p => p.sid === sid);
+  pending = pending.filter(p => p.sid !== sid);
+  for(const p of gone) sendFailed(p);
+  for(const x of [...xhrs]) if(x.kdSid === sid) x.abort();
+  showSum(); toast('На компьютере остановили приём');
+}
+function sendFailed(p){
+  batch.bad++;
+  if(p.ui){ p.ui.el.classList.add('fail'); p.ui.st.textContent = stopped.has(p.sid) ? 'Отменено на ПК' : 'Ошибка'; }
+  if(p.file.kdDone) p.file.kdDone(false);
+}
+
 // Multipart-загрузка: метаданные + содержимое (Blob — без копирования файла на диск)
 function uploadOnce(meta, blob, onProgress){
   return new Promise(res => {
@@ -638,13 +658,15 @@ function uploadOnce(meta, blob, onProgress){
     const body = new Blob([
       `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n` +
       `--${boundary}\r\nContent-Type: application/octet-stream\r\n\r\n`, blob, `\r\n--${boundary}--`]);
-    const xhr = new XMLHttpRequest();
+    const xhr = new XMLHttpRequest(), sid = (meta.appProperties || {}).sid;
+    if(sid){ xhr.kdSid = sid; xhrs.add(xhr); }
+    const end = st => { xhrs.delete(xhr); res(st); };
     xhr.open('POST', 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id');
     xhr.setRequestHeader('Authorization', 'Bearer ' + token);
     xhr.setRequestHeader('Content-Type', 'multipart/related; boundary=' + boundary);
     if(onProgress) xhr.upload.onprogress = e => onProgress(Math.min(e.loaded, blob.size));
-    xhr.onload = () => res(xhr.status);
-    xhr.onerror = xhr.ontimeout = () => res(0);
+    xhr.onload = () => end(xhr.status);
+    xhr.onerror = xhr.ontimeout = xhr.onabort = () => end(0);
     xhr.send(body);
   });
 }
@@ -653,6 +675,7 @@ function uploadOnce(meta, blob, onProgress){
 async function uploadWithRetry(meta, blob, onProgress){
   for(let attempt = 1; ; attempt++){
     if(!tokenValid()) await waitForAuth();
+    if(stopped.has((meta.appProperties || {}).sid)) throw new Error('stopped');
     const st = await uploadOnce(meta, blob, onProgress);
     if(st >= 200 && st < 300) return;
     if(st === 401){ tokenExp = 0; continue; }
@@ -674,7 +697,7 @@ function newTid(){
 }
 
 // ===== Конвейер отправки одного файла =====
-async function sendFile(file, ui){
+async function sendFile(file, ui, sid){
   const folder = await ensureFolder();
   const tid = newTid();
   const total = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
@@ -684,7 +707,7 @@ async function sendFile(file, ui){
 
   // 1. Манифест — первым, чтобы компьютер сразу начал готовиться к приёму
   await uploadWithRetry({ name: tid + '.meta.json', parents: [folder], mimeType: 'application/json',
-                          appProperties: { kdrop: '1', tid, kind: 'meta' } },
+                          appProperties: { kdrop: '1', tid, sid, kind: 'meta' } },
                         new Blob([JSON.stringify(meta)], { type: 'application/json' }));
 
   // 2. Части: по возрастанию индекса, PARALLEL одновременно — первые уходят первыми
@@ -705,7 +728,7 @@ async function sendFile(file, ui){
       const sha = await sha256Hex(blob);
       await uploadWithRetry({ name: `${tid}.part.${String(i).padStart(4, '0')}`, parents: [folder],
                               mimeType: 'application/octet-stream',
-                              appProperties: { kdrop: '1', tid, kind: 'part', idx: String(i), sha256: sha } },
+                              appProperties: { kdrop: '1', tid, sid, kind: 'part', idx: String(i), sha256: sha } },
                             blob, b => { progress[i] = b; update(); });
       progress[i] = blob.size; doneCount++; update();
     }
@@ -834,7 +857,8 @@ function sendAll(files, folder){
   pickerAt = 0;
   if(!pumping){ $('queue').innerHTML = ''; batch = { ok: 0, bad: 0, total: 0 }; }
   if(folder) folderRow(folder, files);
-  for(const f of files) pending.push({ file: f, ui: folder ? null : fileRow(f) });
+  if(!pumping || stopped.has(queueId)) queueId = 'q' + newTid().slice(2);
+  for(const f of files) pending.push({ sid: queueId, file: f, ui: folder ? null : fileRow(f) });
   batch.total += files.length;
   showSum();
   if(!pumping) pump();
@@ -846,27 +870,26 @@ function showSum(){
 async function sendOne(p){
   if(!p.ui) p.ui = fileRow(p.file);
   try{
-    await sendFile(p.file, p.ui);
+    await sendFile(p.file, p.ui, p.sid);
     p.ui.el.classList.add('done'); p.ui.bar.style.width = '100%';
     p.ui.st.textContent = '✓ ' + fmt(p.file.size);
     batch.ok++;
     if(p.file.kdDone){ p.file.kdDone(true); p.ui.el.remove(); }
   }catch(e){
-    p.ui.el.classList.add('fail'); p.ui.st.textContent = 'Ошибка';
-    batch.bad++;
-    if(p.file.kdDone) p.file.kdDone(false);
+    sendFailed(p);
   }
   showSum();
 }
 async function pump(){
   pumping = true;
+  const watch = setInterval(async () => { const p = tokenValid() && await readPresence(); if(p && Array.isArray(p.stop)) p.stop.forEach(stopQueue); }, 5000);   // не нажали ли «Остановить»
   const takeSmall = () => { const i = pending.findIndex(p => p.file.size <= CHUNK_SIZE); return i < 0 ? null : pending.splice(i, 1)[0]; };
   while(pending.length){
     await Promise.all(Array.from({ length: FILES_PARALLEL }, async () => { for(let p; (p = takeSmall()); ) await sendOne(p); }));
     const big = pending.shift();
     if(big) await sendOne(big);
   }
-  pumping = false;
+  pumping = false; clearInterval(watch);
   toast(!batch.bad ? (batch.ok === 1 ? 'Файл отправлен' : 'Отправлено файлов: ' + batch.ok) : `Отправлено ${batch.ok} из ${batch.total}`);
 }
 
