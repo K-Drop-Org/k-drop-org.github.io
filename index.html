@@ -14,17 +14,37 @@
 <link rel="manifest" href="manifest.json">
 <title>K Drop — отправка через Google Диск</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+// Тема и язык, выбранные кнопками вверху. Сайт и страница Wi-Fi передают выбор друг другу в адресе (ui=light.en.<время>): верен более поздний
+let UI = {};
+try{ UI = JSON.parse(localStorage.getItem('kd_ui')) || {}; }catch(e){}
+function uiSave(v){ UI = { ...UI, ...v }; localStorage.setItem('kd_ui', JSON.stringify(UI)); }
+function uiTheme(){
+  const light = UI.theme === 'light';
+  document.documentElement.classList.toggle('light', light);
+  document.querySelector('meta[name=theme-color]').content = light ? '#ffffff' : '#000000';
+}
+const uiParam = () => UI.at ? '&ui=' + [UI.theme || '', UI.lang || '', UI.at].join('.') : '';
+{
+  const m = /[?&]ui=(light|dark|)\.(ru|en|)\.(\d+)/.exec(location.search);
+  if(m){
+    if(+m[3] > (UI.at || 0)) uiSave({ theme: m[1], lang: m[2], at: +m[3] });
+    history.replaceState(null, '', location.pathname + location.search.replace(/([?&])ui=[^&]*&?/, '$1').replace(/[?&]$/, '') + location.hash);
+  }
+}
+uiTheme();
+</script>
 <style>
 :root{--bg:#000;--card:#0c0c0c;--card2:#1a1a1a;--line:#262626;--text:#f5f5f5;--muted:#969696;--dim:#5e5e5e;--err:#f87171}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text)}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.4;min-height:100vh;
   padding:calc(env(safe-area-inset-top) + 18px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 16px);
-  background:radial-gradient(700px 260px at 50% -8%,rgba(255,255,255,.07),transparent 70%),var(--bg)}
+  background:radial-gradient(700px 260px at 50% -8%,rgba(var(--w),.07),transparent 70%),var(--bg)}
 .wrap{max-width:560px;margin:0 auto}
 svg{display:block}
 header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
-header img{width:46px;height:46px;border-radius:12px;border:1px solid #2a2a2a}
+header img{width:46px;height:46px;border-radius:12px;border:1px solid var(--line)}
 .brand{flex:1;min-width:0}
 .brand h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px}
 .brand p{margin:1px 0 0;font-size:13px;color:var(--muted)}
@@ -33,11 +53,11 @@ header img{width:46px;height:46px;border-radius:12px;border:1px solid #2a2a2a}
 .p{margin:0 0 14px;font-size:14px;color:var(--muted);line-height:1.5}
 .p b{color:var(--text)}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:none;border-radius:14px;padding:13px 16px;
-  font:inherit;font-size:15px;font-weight:700;cursor:pointer;color:#000;background:#fff;text-decoration:none;transition:transform .1s,opacity .1s}
+  font:inherit;font-size:15px;font-weight:700;cursor:pointer;color:var(--on);background:var(--acc);text-decoration:none;transition:transform .1s,opacity .1s}
 .btn:active{transform:scale(.98);opacity:.9}
 .btn.sec{background:var(--line);color:var(--text);font-size:14px;padding:10px 14px}
 .acc{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--muted)}
-.acc i{width:8px;height:8px;border-radius:50%;background:#fff;flex:none}
+.acc i{width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}
 .acc span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acc button{background:none;border:none;color:var(--dim);font:inherit;font-size:13px;cursor:pointer;padding:4px}
 .status{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 15px;margin-bottom:14px}
@@ -47,7 +67,7 @@ header img{width:46px;height:46px;border-radius:12px;border:1px solid #2a2a2a}
 .status.off>i{background:#f87171;box-shadow:0 0 0 4px rgba(248,113,113,.16)}
 .status div{flex:1;min-width:0}
 .status b{display:block;font-size:16px;line-height:1.3;color:var(--text)}
-.status span{display:block;font-size:14px;line-height:1.4;color:#b5b5b5;margin-top:2px}
+.status span{display:block;font-size:14px;line-height:1.4;color:var(--soft);margin-top:2px}
 .or{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:12.5px;color:var(--dim)}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 summary{font-size:13.5px;color:var(--muted);cursor:pointer}
@@ -56,20 +76,20 @@ summary{font-size:13.5px;color:var(--muted);cursor:pointer}
 .rf:active{background:var(--line)}
 .rf.spin svg{animation:rf .8s linear infinite}
 @keyframes rf{to{transform:rotate(360deg)}}
-.vpn{margin:-4px 0 14px;padding:11px 15px;border:1px solid rgba(250,204,21,.35);border-radius:14px;background:rgba(250,204,21,.07);font-size:13.5px;line-height:1.45;color:#d6d0b8}
-.vpn b{color:#facc15}
+.vpn{margin:-4px 0 14px;padding:11px 15px;border:1px solid rgba(250,204,21,.35);border-radius:14px;background:rgba(250,204,21,.07);font-size:13.5px;line-height:1.45;color:var(--vt)}
+.vpn b{color:var(--vb)}
 .pc{display:none;background:var(--card2);border-radius:14px;padding:12px;margin-bottom:12px}
 .pc-l{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
 .pc-t{font-size:14.5px;white-space:pre-wrap;word-break:break-word;max-height:160px;overflow:auto;margin-bottom:10px}
 textarea{display:block;width:100%;min-height:92px;resize:vertical;border-radius:14px;border:1px solid var(--line);
   background:var(--bg);color:var(--text);padding:12px;font:inherit;font-size:16px;outline:none}
-textarea:focus{border-color:#8a8a8a}
+textarea:focus{border-color:var(--hot)}
 textarea::placeholder{color:var(--dim)}
 .mt{margin-top:10px}
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;padding:26px 14px;border-radius:16px;
-  cursor:pointer;text-align:center;border:1.5px dashed #3a3a3a;background:rgba(255,255,255,.02);transition:background .15s}
-.drop:active,.drop.hover{background:rgba(255,255,255,.07);border-color:#777}
-.drop .big{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:#fff;color:#000;margin-bottom:6px}
+  cursor:pointer;text-align:center;border:1.5px dashed var(--edge);background:rgba(var(--w),.02);transition:background .15s}
+.drop:active,.drop.hover{background:rgba(var(--w),.07);border-color:var(--hot)}
+.drop .big{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--acc);color:var(--on);margin-bottom:6px}
 .drop b{font-size:16px}
 .drop span{font-size:13px;color:var(--muted)}
 input[type=file]{display:none}
@@ -80,11 +100,11 @@ input[type=file]{display:none}
 .q-top{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
 .q-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .q-st{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
-.q.done .q-st{color:#fff}
+.q.done .q-st{color:var(--acc)}
 .q.fail .q-st{color:var(--err)}
-.bar{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}
-.bar div{height:100%;width:0;background:#fff;border-radius:99px;transition:width .2s}
-.warn{display:none;margin-top:12px;background:#1a1a1a;border:1px solid #3a3a3a;border-radius:14px;padding:12px}
+.bar{height:5px;border-radius:99px;background:rgba(var(--w),.08);overflow:hidden;margin-top:8px}
+.bar div{height:100%;width:0;background:var(--acc);border-radius:99px;transition:width .2s}
+.warn{display:none;margin-top:12px;background:var(--card2);border:1px solid var(--edge);border-radius:14px;padding:12px}
 .warn p{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
 .o{background:var(--card2);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .o-row{display:flex;align-items:center;gap:8px;margin-top:8px}
@@ -94,14 +114,14 @@ input[type=file]{display:none}
 .tip svg{flex:none;margin-top:1px}
 footer{text-align:center;font-size:12px;color:var(--dim);margin-top:18px}
 footer a,.about a{color:var(--muted)}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translate(-50%,20px);opacity:0;background:#fff;color:#000;
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translate(-50%,20px);opacity:0;background:var(--acc);color:var(--on);
   padding:11px 18px;border-radius:99px;font-weight:600;font-size:14px;transition:all .25s;pointer-events:none;z-index:9;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 /* Вкладки и конвертер */
 .tabs{display:flex;gap:4px;padding:4px;margin-bottom:14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 .tabs button{flex:1;border:none;border-radius:10px;padding:10px;background:none;color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
-.tabs button.on{background:#fff;color:#000}
-.cv-need{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;padding:11px 13px;border:1px solid #3a3a3a;border-radius:14px;background:var(--card2);font-size:13.5px;line-height:1.45;color:#c8c8c8}
+.tabs button.on{background:var(--acc);color:var(--on)}
+.cv-need{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;padding:11px 13px;border:1px solid var(--edge);border-radius:14px;background:var(--card2);font-size:13.5px;line-height:1.45;color:var(--soft)}
 .cv-need svg{flex:none;margin-top:1px}
 .cv{background:var(--card2);border-radius:14px;padding:12px;margin-top:10px}
 .cv-h{display:flex;align-items:center;gap:10px}
@@ -120,6 +140,16 @@ footer a,.about a{color:var(--muted)}
 .cv-all{margin-top:8px;padding:4px 0;background:none;border:none;color:var(--text);font:inherit;font-size:13.5px;text-decoration:underline;cursor:pointer}
 .cv .btn{margin-top:10px}
 .btn:disabled{opacity:.45}
+:root{--acc:#fff;--on:#000;--w:255,255,255;--edge:#3a3a3a;--hot:#8a8a8a;--soft:#b5b5b5;--vt:#d6d0b8;--vb:#facc15;color-scheme:dark}
+:root.light{--bg:#fff;--card:#f6f6f6;--card2:#e8e8e8;--line:#d6d6d6;--text:#0a0a0a;--muted:#5a5a5a;--dim:#737373;--err:#c81e1e;--a1:#000;--a2:#292929;--ok:#000;--grad:#000;
+  --acc:#000;--on:#fff;--w:0,0,0;--edge:#bebebe;--hot:#8c8c8c;--soft:#4a4a4a;--vt:#5c4a12;--vb:#8a5f00;color-scheme:light}
+.light header img{filter:invert(1)}
+.light body::before{content:"";position:fixed;z-index:7;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#000}  /* часы iPhone в приложении со значка всегда белые */
+.light .status.on>i{background:#16a34a}
+.light .status.far>i{background:#ca8a04}
+.light .status.off>i{background:#dc2626}
+.ui{flex:none;min-width:40px;height:40px;padding:0 9px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.ui+.ui{margin-left:-4px}
 </style>
 </head>
 <body>
@@ -131,10 +161,13 @@ footer a,.about a{color:var(--muted)}
     <h1>K Drop</h1>
     <p>Отправка через Google Диск</p>
   </div>
+  <button class="ui" id="ulang" aria-label="Язык" title="Язык"></button>
+  <button class="ui" id="utheme" aria-label="Светлая или тёмная тема" title="Светлая или тёмная тема"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
 </header>
 
 <section class="card" id="login">
   <h2>Войдите в Google</h2>
+  <p class="p" id="sharenote" style="display:none"><b>Файлы приняты. Войдите в Google — и они отправятся на компьютер.</b></p>
   <p class="p">Файлы попадут в папку <b>K Drop</b> на вашем Google Диске. Компьютер начнёт скачивать их сразу, ещё во время отправки, а если он выключен — заберёт при включении.</p>
   <button class="btn" id="signin">Войти через Google</button>
   <div class="or">или без Google</div>
@@ -240,8 +273,13 @@ footer a,.about a{color:var(--muted)}
   <span><b style="color:var(--text)">Сначала добавьте страницу на экран «Домой»</b> <span id="tip-how">(через «Поделиться»)</span>, откройте K Drop с появившегося значка <b style="color:var(--text)">и только ПОСЛЕ этого входите в Google</b>.</span>
 </div>
 
-<section class="about" style="margin-top:28px;color:#9a9a9a;font-size:14px;line-height:1.6">
-  <h2 style="color:#fff;font-size:17px;margin:0 0 6px">О K Drop</h2>
+<div class="tip" id="tip-share" style="display:none">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+  <span>K Drop в меню «Поделиться»: установите страницу на главный экран через Chrome — и фото из галереи можно будет отправлять сразу, выбрав «Поделиться» → K Drop.</span>
+</div>
+
+<section class="about" style="margin-top:28px;color:var(--muted);font-size:14px;line-height:1.6">
+  <h2 style="color:var(--acc);font-size:17px;margin:0 0 6px">О K Drop</h2>
   <p class="ru">K Drop — бесплатное приложение для передачи файлов и текста между телефоном и компьютером Windows. Рядом — напрямую по Wi-Fi, издалека или когда компьютер выключен — через ваш собственный Google Диск. Программа K Drop на компьютере сама скачивает файлы в «Загрузки\K Drop» и удаляет их с Диска.</p>
   <p class="ru">K Drop запрашивает только доступ <b>drive.file</b>: он видит лишь файлы, которые создал сам, и не имеет доступа к остальному содержимому Диска. Собственного сервера нет, данные никому не передаются.</p>
   <p lang="en"><b>English:</b> K Drop is a free app for sending files and text between your phone and your Windows PC — directly over Wi-Fi when nearby, or through your own Google Drive when the PC is far away or turned off. It uses only the <i>drive.file</i> scope (access to files K Drop itself creates), has no server of its own and shares no data. See the <a href="privacy.html">Privacy Policy</a>. Contact: <a href="mailto:kdrop.app999@gmail.com">kdrop.app999@gmail.com</a></p>
@@ -253,9 +291,14 @@ footer a,.about a{color:var(--muted)}
 
 <script>
 // ===== Язык =====
-// Русский — для русского, украинского, белорусского и казахского языка телефона, иначе английский
-const RU = /^(ru|uk|be|kk)/i.test(navigator.language || 'ru');
+// Русский — для русского, украинского, белорусского и казахского языка телефона, иначе английский; кнопка вверху главнее
+const RU = /^(ru|uk|be|kk)/i.test(UI.lang || navigator.language || 'ru');
 const EN = {
+"Язык": "Language",
+"Светлая или тёмная тема": "Light or dark theme",
+"Файлы приняты. Войдите в Google — и они отправятся на компьютер.": "Files received. Sign in to Google and they will be sent to the computer.",
+"Не получилось принять из «Поделиться»": "Could not receive from Share",
+"K Drop в меню «Поделиться»: установите страницу на главный экран через Chrome — и фото из галереи можно будет отправлять сразу, выбрав «Поделиться» → K Drop.": "K Drop in the Share menu: install this page to the Home screen from Chrome, then send photos straight from the gallery with Share → K Drop.",
 "Передача": "Transfer",
 "Конвертер": "Converter",
 "Работает, только когда компьютер включён и на нём запущен K Drop: файлы конвертирует он.": "Works only when the computer is on and K Drop is running on it: the computer does the converting.",
@@ -572,7 +615,7 @@ function openLan(text, send){
   if(text === undefined) text = $('txt').value.trim();
   const tail = text && text.length < 4000 ? (send ? '#send=' : '#text=') + encodeURIComponent(text) : '';
   if(tail){ localStorage.removeItem('kd_draft'); $('txt').value = ''; }
-  location.href = `${lanBase}/?via=web&dev=${DEV}&try=${t}${IOS_APP ? '&app=1' : ''}&tab=${cvTab ? 'conv' : 'send'}${tail}`;
+  location.href = `${lanBase}/?via=web&dev=${DEV}&try=${t}${IOS_APP ? '&app=1' : ''}&tab=${cvTab ? 'conv' : 'send'}${uiParam()}${tail}`;
 }
 // Открылась ли страница Wi-Fi в прошлый раз: компьютер подтверждает переход в поле try.
 // Если нет (например, VPN не пускает в локальную сеть), сутки не переходим по этому адресу сами — только по кнопке ↻.
@@ -634,12 +677,12 @@ async function myPublicIp(){
   }catch(e){ return null; }
 }
 
-function uploading(){ return textBusy || outBusy() || cvSending() || !!document.querySelector('.q:not(.done):not(.fail)'); }
+function uploading(){ return textBusy || shareBusy || outBusy() || cvSending() || !!document.querySelector('.q:not(.done):not(.fail)'); }
 
 // ===== Текст и буфер обмена =====
 // С компьютера: текст приходит в файле присутствия (поля text/textVer).
 // На компьютер: страница кладёт на Диск kdtext_<время>.json — K Drop вставит его в буфер и удалит файл.
-let pcText = '', pcOnline = false;
+let shareBusy = false, pcText = '', pcOnline = false;
 function renderPcText(p){
   if(p && typeof p.text === 'string'){
     pcText = p.text;
@@ -733,7 +776,7 @@ async function showSend(){
   $('login').style.display='none'; $('tabs').style.display=''; $('send').style.display=''; $('textcard').style.display='';
   setRoute('check');
   sameNet = false;
-  recheck(false); loadOut(); cvTick();
+  takeShare(); recheck(false); loadOut(); cvTick();
   clearInterval(routeTimer);
   routeTimer = setInterval(() => { if(!checking) detectRoute(false); loadOut(); }, 15000);
   try{
@@ -770,7 +813,7 @@ function showLocal(){
   $('login').style.display = 'none'; $('tip-home').style.display = 'none'; $('local').style.display = '';
   setLocal('idle');
 }
-const localUrl = base => `${base}/?via=web&local=1&dev=${DEV}${IOS_APP ? '&app=1' : ''}`;
+const localUrl = base => `${base}/?via=web&local=1&dev=${DEV}${IOS_APP ? '&app=1' : ''}${uiParam()}`;
 function localBases(only){
   const last = localStorage.getItem('kd_base') || '';
   return only ? [only] : BASE_RE.test(last) ? [last, LOCAL_HOST] : [LOCAL_HOST];
@@ -970,7 +1013,7 @@ async function sendFile(file, ui, sid, conv){   // conv — файл для ко
 // K Drop на компьютере кладёт их на Диск как out_<имя> с меткой kdout=1. Скачиваем частями в память страницы,
 // затем по нажатию «Сохранить» открываем меню «Поделиться» (iPhone: «Сохранить изображение» или «В Файлы»).
 const OUT_PART = 8 * 1024 * 1024, OUT_BIG = 300 * 1024 * 1024;   // больше 300 МБ в памяти телефона держать рискованно
-const outs = new Map();   // id → { id, name, size, type, state: new|load|ready|saved|fail, blob, pct, at }
+const outs = new Map();   // id → { id, name, size, type, state: new|load|ready|saved|fail, blob, pct, info, at }
 let outLoading = false;
 function outBusy(){
   for(const o of outs.values()) if(o.state === 'load' || (o.state === 'ready' && Date.now() - o.at < 10 * 60 * 1000)) return true;
@@ -1002,7 +1045,7 @@ function renderOut(){
     el.querySelector('.q-name').textContent = o.name;
     o.st = el.querySelector('.q-st');
     const b = el.querySelector('.btn'), big = o.size > OUT_BIG;
-    o.st.textContent = o.state === 'load' ? o.pct + '%' : o.state === 'saved' ? tr('✓ сохранён') : o.state === 'fail' ? tr('ошибка') : fmt(o.size);
+    o.st.textContent = o.state === 'load' ? o.info || '0%' : o.state === 'saved' ? tr('✓ сохранён') : o.state === 'fail' ? tr('ошибка') : fmt(o.size);
     b.textContent = big ? tr('Открыть в Google Диске') : o.state === 'load' ? tr('Скачиваю…') : o.state === 'ready' ? tr('Сохранить') : o.state === 'saved' ? tr('Сохранить ещё раз') : o.state === 'fail' ? tr('Повторить') : tr('Скачать');
     if(o.state === 'ready') b.classList.remove('sec');
     b.disabled = o.state === 'load';
@@ -1019,7 +1062,8 @@ function renderOut(){
 }
 async function outGet(o){
   if(o.state === 'load') return;
-  o.state = 'load'; o.pct = 0; renderOut();
+  o.state = 'load'; o.pct = 0; o.info = ''; renderOut();
+  const t0 = Date.now();
   try{
     const parts = [];
     for(let pos = 0, tries = 0; pos < o.size; ){
@@ -1036,7 +1080,8 @@ async function outGet(o){
         continue;
       }
       tries = 0; parts.push(part); pos += part.size;
-      o.pct = Math.floor(pos * 100 / o.size); o.st.textContent = o.pct + '%';
+      const spd = pos / 1048576 / Math.max((Date.now() - t0) / 1000, 0.1);
+      o.pct = Math.floor(pos * 100 / o.size); o.st.textContent = o.info = o.pct + '% · ' + spd.toFixed(1) + tr(' МБ/с') + eta(o.size - pos, spd);
     }
     o.blob = new Blob(parts, { type: o.type }); o.state = 'ready'; o.at = Date.now();
   }catch(e){ o.state = 'fail'; }
@@ -1104,6 +1149,7 @@ async function sendOne(p){
     p.ui.el.classList.add('done'); p.ui.bar.style.width = '100%';
     p.ui.st.textContent = '✓ ' + fmt(p.file.size);
     batch.ok++;
+    if(p.file.kdShared) forgetShared(p.file.kdShared);
     if(p.file.kdDone){ p.file.kdDone(true); p.ui.el.remove(); }
   }catch(e){
     sendFailed(p);
@@ -1316,7 +1362,7 @@ function cvShow(it){
       : job.st === 'run' ? tr('конвертируется…') + (job.pct >= 0 ? ' ' + job.pct + '%' : '') : job.st === 'send' || job.st === 'ready' ? tr('готов, загружается на Google Диск…') : tr('жду компьютер…');
     u.bar.style.width = job.st === 'run' && job.pct > 0 ? job.pct + '%' : job.st === 'send' || job.st === 'ready' ? '100%' : '0';
   }
-  else if(it.st === 'ready') u.st.textContent = it.o && it.o.state === 'load' ? it.o.pct + '%' : '✓ ' + it.out + ' · ' + fmt(it.outSize);
+  else if(it.st === 'ready') u.st.textContent = it.o && it.o.state === 'load' ? it.o.info || '0%' : '✓ ' + it.out + ' · ' + fmt(it.outSize);
   else if(it.st === 'fail') u.st.textContent = it.err;
   const act = it.st === 'ready' ? CvNet.label(it) : it.st === 'fail' && it.file ? tr('Повторить') : '';
   u.act.style.display = act ? '' : 'none'; u.act.textContent = act;
@@ -1452,6 +1498,56 @@ cvShowAll();
 showTab(/[?&]tab=conv/.test(location.search) || (!/[?&]tab=/.test(location.search) && sessionStorage.getItem('kd_tab') === 'conv'));
 setInterval(cvTick, CvNet.every);
 
+const uiBusy = () => uploading() || cvPicked();
+const uiReload = () => location.reload();   // черновик текста страница хранит сама
+// ===== Тема и язык =====
+$('utheme').onclick = () => { uiSave({ theme: UI.theme === 'light' ? 'dark' : 'light', at: Date.now() }); uiTheme(); };
+$('ulang').textContent = RU ? 'EN' : 'RU';
+$('ulang').onclick = () => {   // тексты меняются перезагрузкой, поэтому не во время отправки
+  if(uiBusy()){ toast(tr('Дождитесь конца отправки')); return; }
+  uiSave({ lang: RU ? 'en' : 'ru', at: Date.now() });
+  uiReload();
+};
+
+// ===== Меню «Поделиться» на Android =====
+// sw.js сложил присланное в хранилище браузера. Убираем файл оттуда, только когда он отправлен:
+// если страницу закроют посреди отправки, при следующем открытии файл уйдёт снова.
+const SHARE_BOX = 'kd-share';
+const hasCaches = 'caches' in window;
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+function forgetShared(url){ caches.open(SHARE_BOX).then(b => b.delete(url)).catch(() => {}); }
+async function sharedKeys(){
+  if(!hasCaches || !await caches.has(SHARE_BOX)) return [];
+  const box = await caches.open(SHARE_BOX), out = [];
+  for(const r of await box.keys()){
+    const at = /\/shared\/(\d+)-/.exec(r.url);
+    if(at && Date.now() - at[1] < 24 * 3600 * 1000) out.push(r); else await box.delete(r);
+  }
+  return out;
+}
+let shareTaken = false;
+async function takeShare(){
+  if(shareTaken) return;
+  shareTaken = shareBusy = true;
+  try{
+    const keys = await sharedKeys(), files = [];
+    if(keys.length){
+      showTab(false);
+      const box = await caches.open(SHARE_BOX);
+      let text = '';
+      for(const k of keys){
+        const r = await box.match(k);
+        if(k.url.endsWith('-text')){ text = await r.text(); await box.delete(k); continue; }
+        const f = new File([await r.blob()], decodeURIComponent(r.headers.get('X-Name') || 'file'), { type: r.headers.get('Content-Type') || '' });
+        f.kdShared = k.url; files.push(f);
+      }
+      if(files.length) sendAll(files);
+      if(text){ $('txt').value = text; localStorage.setItem('kd_draft', text); await sendText(); }
+    }
+  }catch(e){ toast(tr('Не получилось принять из «Поделиться»')); }
+  shareBusy = false;
+}
+
 window.addEventListener('beforeunload', e => { if(uploading()){ e.preventDefault(); e.returnValue=''; } });
 
 // Компьютер рядом — выбор файлов сразу на странице Wi-Fi, а не через Диск
@@ -1477,11 +1573,17 @@ if(navigator.standalone === true || matchMedia('(display-mode: standalone)').mat
 else if(/Android/i.test(navigator.userAgent)) $('tip-how').textContent = tr('(⋮ → «Добавить на главный экран»)');
 ['kd_hello', 'kd_os'].forEach(k => localStorage.removeItem(k));   // остались от прежнего приветствия
 
+if(/Android/i.test(navigator.userAgent)) $('tip-share').style.display = '';
+const shared = (/[?&]share=(\w+)/.exec(location.search) || [])[1];
+if(shared) history.replaceState(null, '', location.pathname + location.hash);
+if(shared === 'err') toast(tr('Не получилось принять из «Поделиться»'));
+if(shared === '1') sharedKeys().then(k => { if(k.length) $('sharenote').style.display = ''; }).catch(() => {});
+
 (function start(){
   const back = readRedirect();
   loadToken();
   if(tokenValid()){ localStorage.removeItem('kd_local'); showSend(); return; }
-  if(!back && localStorage.getItem('kd_local') === '1'){
+  if(!back && shared !== '1' && localStorage.getItem('kd_local') === '1'){
     showLocal();
     lnaState().then(st => { if(st === 'granted') connectLocal(); });   // иначе нужна вкладка, а её можно открыть только по нажатию
     return;
