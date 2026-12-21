@@ -324,7 +324,7 @@ const EN = {
 "MOV — видео для Apple": "MOV — video for Apple",
 "GIF — анимация, до 60 секунд": "GIF — animation, up to 60 seconds",
 "Видео длиннее 60 секунд — GIF не сделать": "The video is longer than 60 seconds — cannot make a GIF",
-"Для этого на компьютере нужна бесплатная программа LibreOffice": "This needs the free program LibreOffice on the computer",
+"Для этого на компьютере нужна LibreOffice или Microsoft Office": "This needs LibreOffice or Microsoft Office on the computer",
 "Отправляю на компьютер · ": "Sending to the computer · ",
 "Формат": "Format",
 "Качество": "Quality",
@@ -1303,7 +1303,7 @@ const cvWorking = () => cvItems.some(i => i.st === 'wait' || i.st === 'up' || i.
 // Почему этот файл сейчас не получится
 function cvWhy(it){
   if(it.kind === 'video' && it.to === 'gif' && it.sec > 60.5) return tr('Видео длиннее 60 секунд — GIF не сделать');
-  if(cvOffice === false && (['text', 'slides', 'table'].includes(it.kind) || (it.kind === 'pdf' && it.to === 'odt'))) return tr('Для этого на компьютере нужна бесплатная программа LibreOffice');
+  if(cvOffice === false && (['text', 'slides', 'table'].includes(it.kind) || (it.kind === 'pdf' && it.to === 'odt'))) return tr('Для этого на компьютере нужна LibreOffice или Microsoft Office');
   return '';
 }
 
