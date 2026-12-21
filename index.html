@@ -93,10 +93,33 @@ input[type=file]{display:none}
 .tip{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--dim);padding:4px 6px;margin-bottom:6px}
 .tip svg{flex:none;margin-top:1px}
 footer{text-align:center;font-size:12px;color:var(--dim);margin-top:18px}
-footer a{color:var(--muted)}
+footer a,.about a{color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translate(-50%,20px);opacity:0;background:#fff;color:#000;
   padding:11px 18px;border-radius:99px;font-weight:600;font-size:14px;transition:all .25s;pointer-events:none;z-index:9;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+/* Вкладки и конвертер */
+.tabs{display:flex;gap:4px;padding:4px;margin-bottom:14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.tabs button{flex:1;border:none;border-radius:10px;padding:10px;background:none;color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
+.tabs button.on{background:#fff;color:#000}
+.cv-need{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;padding:11px 13px;border:1px solid #3a3a3a;border-radius:14px;background:var(--card2);font-size:13.5px;line-height:1.45;color:#c8c8c8}
+.cv-need svg{flex:none;margin-top:1px}
+.cv{background:var(--card2);border-radius:14px;padding:12px;margin-top:10px}
+.cv-h{display:flex;align-items:center;gap:10px}
+.cv-e{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;overflow:hidden;font-size:10.5px;font-weight:800;text-transform:uppercase;background:var(--bg);border:1px solid var(--line)}
+.cv-e img{width:100%;height:100%;object-fit:cover}
+.cv-i{flex:1;min-width:0}
+.cv-n{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv-s{font-size:13px;color:var(--muted);word-break:break-word;font-variant-numeric:tabular-nums}
+.cv.bad .cv-s{color:var(--err)}
+.cv.ok .cv-s{color:var(--text)}
+.cv-x{flex:none;width:38px;height:38px;margin-right:-6px;background:none;border:none;color:var(--muted);font-size:17px;cursor:pointer}
+.cv-r{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cv-r select{flex:1 1 140px;min-width:0;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--text);font:inherit;font-size:16px;outline:none}
+.cv-r .cv-q{flex-basis:170px}
+.cv-r select:disabled{opacity:.55}
+.cv-all{margin-top:8px;padding:4px 0;background:none;border:none;color:var(--text);font:inherit;font-size:13.5px;text-decoration:underline;cursor:pointer}
+.cv .btn{margin-top:10px}
+.btn:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -144,6 +167,17 @@ footer a{color:var(--muted)}
 </div>
 <div class="vpn" id="vpn" style="display:none"><b>Пользуетесь VPN?</b> Один раз откройте K Drop рядом с компьютером <b>без VPN</b>. Телефон запомнится, и дальше в этой сети Wi-Fi файлы пойдут напрямую, даже когда VPN включён.</div>
 
+<div class="warn" id="reauth" style="margin:0 0 14px">
+  <p>Вход в Google истёк — отправка на паузе. Нажмите, чтобы продолжить с того же места.</p>
+  <button class="btn" onclick="resumeAuth()">Продолжить</button>
+</div>
+
+<div class="tabs" id="tabs" role="tablist" style="display:none">
+  <button id="tb-send" class="on" role="tab">Передача</button>
+  <button id="tb-conv" role="tab">Конвертер</button>
+</div>
+
+<div id="tab-send">
 <section class="card" id="send" style="display:none">
   <div class="acc" style="margin-bottom:10px"><i></i><span id="acc">Google Диск подключён</span><button onclick="signOut()">Выйти</button></div>
   <label class="drop" for="fi" id="dz">
@@ -154,10 +188,6 @@ footer a{color:var(--muted)}
   <input id="fi" type="file" multiple>
   <button class="btn sec pick" id="pickdir"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Выбрать папку</button>
   <input id="fd" type="file" webkitdirectory multiple>
-  <div class="warn" id="reauth">
-    <p>Вход в Google истёк — отправка на паузе. Нажмите, чтобы продолжить с того же места.</p>
-    <button class="btn" onclick="resumeAuth()">Продолжить</button>
-  </div>
   <div class="sum" id="sum"></div>
   <div class="queue" id="queue"></div>
 </section>
@@ -178,6 +208,28 @@ footer a{color:var(--muted)}
   <textarea id="txt" placeholder="Ссылка или текст для компьютера…"></textarea>
   <button class="btn mt" id="sendtxt" onclick="sendText()">Отправить в буфер компьютера</button>
 </section>
+</div>
+
+<div id="tab-conv" style="display:none">
+<section class="card">
+  <div class="cv-need">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>
+    <span>Работает, только когда компьютер включён и на нём запущен K Drop: файлы конвертирует он.</span>
+  </div>
+  <label class="drop" for="cvf" id="cvdz">
+    <div class="big"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12A9 9 0 0 1 18.5 5.8L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    <b>Выбрать файлы для конвертации</b>
+    <span>Видео, музыка, фото, документы, таблицы, архивы</span>
+  </label>
+  <input id="cvf" type="file" multiple>
+  <div id="cvlist"></div>
+  <button class="btn mt" id="cvgo" style="display:none">Конвертировать</button>
+</section>
+<div class="tip">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+  <span>Файл на телефоне не меняется. Готовый хранится сутки, на компьютере во «Входящие» он не попадает.</span>
+</div>
+</div>
 
 <div class="tip">
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
@@ -190,8 +242,8 @@ footer a{color:var(--muted)}
 
 <section class="about" style="margin-top:28px;color:#9a9a9a;font-size:14px;line-height:1.6">
   <h2 style="color:#fff;font-size:17px;margin:0 0 6px">О K Drop</h2>
-  <p>K Drop — бесплатное приложение для передачи файлов и текста между телефоном и компьютером Windows. Рядом — напрямую по Wi-Fi, издалека или когда компьютер выключен — через ваш собственный Google Диск. Программа K Drop на компьютере сама скачивает файлы в «Загрузки\K Drop» и удаляет их с Диска.</p>
-  <p>K Drop запрашивает только доступ <b>drive.file</b>: он видит лишь файлы, которые создал сам, и не имеет доступа к остальному содержимому Диска. Собственного сервера нет, данные никому не передаются.</p>
+  <p class="ru">K Drop — бесплатное приложение для передачи файлов и текста между телефоном и компьютером Windows. Рядом — напрямую по Wi-Fi, издалека или когда компьютер выключен — через ваш собственный Google Диск. Программа K Drop на компьютере сама скачивает файлы в «Загрузки\K Drop» и удаляет их с Диска.</p>
+  <p class="ru">K Drop запрашивает только доступ <b>drive.file</b>: он видит лишь файлы, которые создал сам, и не имеет доступа к остальному содержимому Диска. Собственного сервера нет, данные никому не передаются.</p>
   <p lang="en"><b>English:</b> K Drop is a free app for sending files and text between your phone and your Windows PC — directly over Wi-Fi when nearby, or through your own Google Drive when the PC is far away or turned off. It uses only the <i>drive.file</i> scope (access to files K Drop itself creates), has no server of its own and shares no data. See the <a href="privacy.html">Privacy Policy</a>. Contact: <a href="mailto:kdrop.app999@gmail.com">kdrop.app999@gmail.com</a></p>
 </section>
 
@@ -200,6 +252,179 @@ footer a{color:var(--muted)}
 <div class="toast" id="toast"></div>
 
 <script>
+// ===== Язык =====
+// Русский — для русского, украинского, белорусского и казахского языка телефона, иначе английский
+const RU = /^(ru|uk|be|kk)/i.test(navigator.language || 'ru');
+const EN = {
+"Передача": "Transfer",
+"Конвертер": "Converter",
+"Работает, только когда компьютер включён и на нём запущен K Drop: файлы конвертирует он.": "Works only when the computer is on and K Drop is running on it: the computer does the converting.",
+"Выбрать файлы для конвертации": "Choose files to convert",
+"Видео, музыка, фото, документы, таблицы, архивы": "Video, music, photos, documents, spreadsheets, archives",
+"Конвертировать": "Convert",
+"Остановить": "Stop",
+"Файл на телефоне не меняется. Готовый хранится сутки, на компьютере во «Входящие» он не попадает.": "The file on your phone is not changed. The result is kept for one day and does not go to the computer's inbox.",
+"DOCX — документ Word": "DOCX — Word document",
+"ODT — документ LibreOffice": "ODT — LibreOffice document",
+"TXT — только текст": "TXT — text only",
+"PPT — старый PowerPoint": "PPT — old PowerPoint",
+"ODP — презентация LibreOffice": "ODP — LibreOffice slides",
+"XLS — старый Excel": "XLS — old Excel",
+"ODS — таблица LibreOffice": "ODS — LibreOffice spreadsheet",
+"CSV — простая таблица": "CSV — plain table",
+"MP3 — звук": "MP3 — audio",
+"WAV — звук без сжатия": "WAV — uncompressed audio",
+"OGG — звук": "OGG — audio",
+"M4A — звук для Apple": "M4A — audio for Apple",
+"FLAC — звук без потерь": "FLAC — lossless audio",
+"MP4 — видео": "MP4 — video",
+"MOV — видео для Apple": "MOV — video for Apple",
+"GIF — анимация, до 60 секунд": "GIF — animation, up to 60 seconds",
+"Видео длиннее 60 секунд — GIF не сделать": "The video is longer than 60 seconds — cannot make a GIF",
+"Для этого на компьютере нужна бесплатная программа LibreOffice": "This needs the free program LibreOffice on the computer",
+"Отправляю на компьютер · ": "Sending to the computer · ",
+"Формат": "Format",
+"Качество": "Quality",
+"Как у исходного": "Same as the original",
+"Для всех похожих (": "For all similar files (",
+"ждёт отправки": "waiting to be sent",
+"Нет связи с компьютером — жду, когда он вернётся": "No connection to the computer — waiting for it to come back",
+"компьютер принимает файл…": "the computer is receiving the file…",
+"в очереди на компьютере": "queued on the computer",
+"конвертируется…": "converting…",
+"готов, загружается на Google Диск…": "ready, uploading to Google Drive…",
+"жду компьютер…": "waiting for the computer…",
+"Такой файл не конвертируется: ": "Cannot convert this file: ",
+"Не конвертируются файлы: ": "Files that cannot be converted: ",
+"Готовый файл уже удалён с компьютера": "The result has already been removed from the computer",
+"Компьютер не получил файл — попробуйте ещё раз": "The computer did not get the file — try again",
+"Обновите K Drop на компьютере": "Update K Drop on the computer",
+"Не удалось скачать": "Could not download",
+"Конвертер заработает, когда компьютер включится и на нём запустится K Drop.": "The converter will work once the computer is on and K Drop is running.",
+"Файлы для конвертера пойдут через Google Диск.": "Files for the converter will go through Google Drive.",
+"Файлы идут через Google Диск, готовые вернутся сюда.": "Files go through Google Drive and the results come back here.",
+"Проверяю компьютер…": "Checking the computer…",
+"Проверить ещё раз": "Check again",
+"Выбрать файлы или фото": "Choose files or photos",
+"Можно сразу несколько · оригинальное качество": "Several at once · original quality",
+"Выбрать папку": "Choose a folder",
+"С компьютера": "From the computer",
+"Текст и буфер обмена": "Text and clipboard",
+"Скопировать": "Copy",
+"Ссылка или текст для компьютера…": "Link or text for the computer…",
+"Б": "B",
+"КБ": "KB",
+"МБ": "MB",
+"ГБ": "GB",
+" МБ/с": " MB/s",
+" с": " s",
+" мин": " min",
+" ч ": " h ",
+"Компьютер рядом": "Computer is nearby",
+"Компьютер не рядом": "Computer is not nearby",
+"Скачать": "Download",
+"Скопировано": "Copied",
+"Не удалось отправить": "Could not send",
+"Отменено на ПК": "Cancelled on the PC",
+"Ошибка": "Error",
+"Отправлено ": "Sent ",
+" из ": " of ",
+"Для папок нужна iOS 18.4 или новее": "Folders need iOS 18.4 or later",
+"Обновите браузер: он не умеет папки": "Update the browser: it cannot send folders",
+"В папке нет файлов": "There are no files in the folder",
+"Папка «": "Folder “",
+"»": "”",
+" · ошибок: ": " · errors: ",
+"K Drop — отправка через Google Диск": "K Drop — sending through Google Drive",
+"Отправка через Google Диск": "Sending through Google Drive",
+"Войдите в Google": "Sign in to Google",
+"Файлы попадут в папку": "Files go to the",
+"на вашем Google Диске. Компьютер начнёт скачивать их сразу, ещё во время отправки, а если он выключен — заберёт при включении.": "folder on your Google Drive. The computer starts downloading them right away, while they are still being sent, or picks them up when it turns on.",
+"Войти через Google": "Sign in with Google",
+"или без Google": "or without Google",
+"Передавать локально (через Wi-Fi)": "Send locally (over Wi-Fi)",
+"Только когда устройства рядом и в одной сети Wi-Fi. Вход не нужен.": "Only when the devices are nearby on the same Wi-Fi network. No sign-in needed.",
+"Передача по Wi-Fi": "Transfer over Wi-Fi",
+"На компьютере должен быть запущен K Drop, а оба устройства подключены к одной сети Wi-Fi. На телефоне выключите VPN.": "K Drop must be running on the computer, and both devices must be on the same Wi-Fi network. Turn off the VPN on the phone.",
+"Подключиться к компьютеру": "Connect to the computer",
+"Не находит? Ввести адрес компьютера": "Not found? Enter the computer's address",
+"Он написан в окне K Drop: «без интернета, по Wi-Fi…» или под «Откройте на телефоне».": "It is shown in the K Drop window: “no internet, over Wi-Fi…” or under “Open on your phone”.",
+"Открыть": "Open",
+"Войти через Google вместо этого": "Sign in with Google instead",
+"Пользуетесь VPN?": "Using a VPN?",
+"Один раз откройте K Drop рядом с компьютером": "Open K Drop once near the computer",
+"без VPN": "without the VPN",
+". Телефон запомнится, и дальше в этой сети Wi-Fi файлы пойдут напрямую, даже когда VPN включён.": ". The phone will be remembered, and on this Wi-Fi network files will go directly even with the VPN on.",
+"Google Диск подключён": "Google Drive connected",
+"Выйти": "Sign out",
+"Вход в Google истёк — отправка на паузе. Нажмите, чтобы продолжить с того же места.": "The Google sign-in has expired and sending is paused. Tap to continue from the same place.",
+"Продолжить": "Continue",
+"Файлы с компьютера": "Files from the computer",
+"Отправить в буфер компьютера": "Send to the computer's clipboard",
+"Не закрывайте страницу и не блокируйте экран, пока идёт отправка: iPhone приостанавливает фоновые вкладки. Если отправка прервётся — выберите файл ещё раз.": "Keep this page open and the screen unlocked while sending: iPhone pauses background tabs. If sending is interrupted, choose the file again.",
+"Сначала добавьте страницу на экран «Домой»": "First add this page to the Home Screen",
+"(через «Поделиться»)": "(from the Share menu)",
+", откройте K Drop с появившегося значка": ", open K Drop from the new icon",
+"и только ПОСЛЕ этого входите в Google": "and only THEN sign in to Google",
+"О K Drop": "About K Drop",
+"Политика конфиденциальности / Privacy Policy": "Privacy Policy",
+"Вход не выполнен": "Not signed in",
+"Нет связи с Google — попробуйте ещё раз": "No connection to Google — try again",
+"Идёт отправка. Всё равно выйти?": "Files are being sent. Sign out anyway?",
+"Закончу отправку и сам перейду на быструю передачу по Wi-Fi.": "Will finish sending and switch to fast Wi-Fi transfer.",
+"Страница Wi-Fi не открылась. Выключите VPN на телефоне и нажмите ↻. Пока файлы идут через Google Диск.": "The Wi-Fi page did not open. Turn off the VPN on the phone and tap ↻. For now files go through Google Drive.",
+"Выберите файлы или нажмите ↻ — откроется быстрая передача по Wi-Fi.": "Choose files or tap ↻ to open fast Wi-Fi transfer.",
+"Сейчас перейду на быструю передачу по Wi-Fi.": "Switching to fast Wi-Fi transfer.",
+"Открываю быструю передачу по Wi-Fi…": "Opening fast Wi-Fi transfer…",
+"Компьютер в сети": "Computer is online",
+"Файлы идут через Google Диск и сразу скачиваются на него.": "Files go through Google Drive and download to it right away.",
+"Компьютер не в сети": "Computer is offline",
+"Файлы подождут на Google Диске, пока он не включится.": "Files will wait on Google Drive until it turns on.",
+"Текст будет в буфере компьютера через несколько секунд": "The text will reach the clipboard in a few seconds",
+"Компьютер получит текст, когда включится": "The computer will get the text when it turns on",
+"Компьютер ещё не проверен": "The computer is not checked yet",
+"Нажмите «Подключиться к компьютеру».": "Tap “Connect to the computer”.",
+"Ищу компьютер рядом…": "Looking for a computer nearby…",
+"Если браузер спросит про доступ к локальной сети, нажмите «Разрешить».": "If the browser asks for local network access, tap Allow.",
+"Открываю передачу по Wi-Fi…": "Opening Wi-Fi transfer…",
+"Передача не идёт. Проверьте, что K Drop запущен, сеть Wi-Fi одна и та же, а VPN на телефоне выключен.": "Nothing is being sent. Check that K Drop is running, the Wi-Fi network is the same and the VPN on the phone is off.",
+"Браузеру запрещён доступ к локальной сети. Нажмите «Подключиться к компьютеру» ещё раз.": "The browser has no local network access. Tap “Connect to the computer” again.",
+"Открываю страницу компьютера и жду ответа…": "Opening the computer's page and waiting for a reply…",
+"Браузер не дал открыть вкладку. Разрешите всплывающие окна для этого сайта и попробуйте ещё раз.": "The browser blocked the new tab. Allow pop-ups for this site and try again.",
+"Передача по Wi-Fi открыта в соседней вкладке.": "Wi-Fi transfer is open in another tab.",
+"Связь не подтверждена. Если страница передачи не открылась, компьютер не рядом и передача не идёт.": "The connection is not confirmed. If the transfer page did not open, the computer is not nearby and nothing is being sent.",
+"Адрес выглядит так: 192.168.1.5": "The address looks like 192.168.1.5",
+"На компьютере остановили приём": "Receiving was stopped on the computer",
+"✓ сохранён": "✓ saved",
+"ошибка": "error",
+"Открыть в Google Диске": "Open in Google Drive",
+"Скачиваю…": "Downloading…",
+"Сохранить": "Save",
+"Сохранить ещё раз": "Save again",
+"Повторить": "Retry",
+"Скачать все (": "Download all (",
+"Сохранить все (": "Save all (",
+"Не удалось удалить с Диска": "Could not delete from Drive",
+"ожидание": "waiting",
+"Убрать": "Remove",
+"Файл отправлен": "File sent",
+"Отправлено файлов: ": "Files sent: ",
+"Дождитесь конца отправки": "Wait until sending finishes",
+"(⋮ → «Добавить на главный экран»)": "(⋮ → Add to Home screen)",
+"Google просит войти ещё раз": "Google asks you to sign in again"
+};
+const tr = s => RU ? s : EN[s] || s;
+if(!RU){
+  document.documentElement.lang = 'en';
+  document.title = tr(document.title);
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for(let n; (n = w.nextNode()); ){ const k = n.data.trim().replace(/\s+/g, ' '); if(EN[k]) n.data = n.data.replace(n.data.trim(), () => EN[k]); }
+  for(const e of document.querySelectorAll('[placeholder],[title],[aria-label]')) for(const a of ['placeholder', 'title', 'aria-label']) if(EN[e.getAttribute(a)]) e.setAttribute(a, EN[e.getAttribute(a)]);
+  for(const e of document.querySelectorAll('.ru')) e.style.display = 'none';
+}
+const eta = (left, spd) => { if(!(spd > 0) || left <= 0) return ''; const s = Math.ceil(left / 1048576 / spd);
+  return ' · ' + (s < 60 ? s + tr(' с') : s < 3600 ? Math.round(s / 60) + tr(' мин') : Math.floor(s / 3600) + tr(' ч ') + Math.floor(s % 3600 / 60) + tr(' мин')); };
+
 // ===== Настройки =====
 const CLIENT_ID   = '51593098714-8sauffviag5bu54kkqad9jvtnqbe19kg.apps.googleusercontent.com';
 const SCOPE       = 'https://www.googleapis.com/auth/drive.file';
@@ -214,7 +439,7 @@ let token = null, tokenExp = 0, tokenClient = null;
 let authWaiters = [];
 
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2200); }
-function fmt(b){ const u=['Б','КБ','МБ','ГБ']; let i=0; while(b>=1024&&i<3){b/=1024;i++;} return (i?b.toFixed(1):b)+' '+u[i]; }
+function fmt(b){ const u=[tr('Б'),tr('КБ'),tr('МБ'),tr('ГБ')]; let i=0; while(b>=1024&&i<3){b/=1024;i++;} return (i?b.toFixed(1):b)+' '+u[i]; }
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
 
 // ===== Вход в Google =====
@@ -245,7 +470,7 @@ function goGoogle(silent){
 }
 // Незаметное обновление ключа; false — сейчас нельзя уходить со страницы
 function trySilent(){
-  if(localStorage.getItem('kd_in') !== '1' || !navigator.onLine || uploading()) return false;
+  if(localStorage.getItem('kd_in') !== '1' || !navigator.onLine || uploading() || cvPicked()) return false;
   if(Date.now() - pickerAt < 3 * 60 * 1000) return false;   // открыт выбор файлов
   if(Date.now() - Number(localStorage.getItem('kd_silent') || 0) < SILENT_GAP) return false;
   goGoogle(true);
@@ -273,7 +498,7 @@ function initGsi(){
   tokenClient = google.accounts.oauth2.initTokenClient({
     client_id: CLIENT_ID, scope: SCOPE, hint: localStorage.getItem('kd_acc') || undefined,
     callback: r => {
-      if(r.error){ toast('Вход не выполнен'); return; }
+      if(r.error){ toast(tr('Вход не выполнен')); return; }
       saveToken(r.access_token, Date.now() + (r.expires_in - 120) * 1000);
       $('reauth').style.display='none';
       const w = authWaiters; authWaiters = []; w.forEach(f=>f());
@@ -289,14 +514,16 @@ function waitForAuth(){
 function resumeAuth(){
   if(!uploading()){ goGoogle(false); return; }
   initGsi();
-  if(tokenClient) tokenClient.requestAccessToken({ prompt: '' }); else toast('Нет связи с Google — попробуйте ещё раз');
+  if(tokenClient) tokenClient.requestAccessToken({ prompt: '' }); else toast(tr('Нет связи с Google — попробуйте ещё раз'));
 }
 // Забываем вход только на этом устройстве. Отзывать доступ нельзя: у страницы и программы он общий,
 // и вместе с телефоном от Диска отключился бы компьютер.
 function signOut(){
-  if(uploading() && !confirm('Идёт отправка. Всё равно выйти?')) return;
+  if(uploading() && !confirm(tr('Идёт отправка. Всё равно выйти?'))) return;
   ['kd_tok','kd_in','kd_acc','kd_silent','kd_state'].forEach(k => localStorage.removeItem(k));
   token=null; tokenExp=0; folderPromise=null; clearInterval(routeTimer);
+  for(const i of [...cvItems]) cvForget(i);
+  cvSave(); cvShowAll(); showTab(false); $('tabs').style.display='none';
   $('send').style.display='none'; $('login').style.display=''; $('textcard').style.display='none';
   outs.clear(); renderOut(); clearTimeout(lanTimer); $('route').style.display='none'; $('vpn').style.display='none';
 }
@@ -318,16 +545,17 @@ localStorage.setItem('kd_dev', DEV);
 const IOS_APP = navigator.standalone === true;
 function setRoute(kind){
   routeKind = kind;
-  const near = uploading() ? 'Закончу отправку и сам перейду на быструю передачу по Wi-Fi.'
-    : lanBad() ? 'Страница Wi-Fi не открылась. Выключите VPN на телефоне и нажмите ↻. Пока файлы идут через Google Диск.'
-    : left || Date.now() - Number(sessionStorage.getItem(LAN_TRY_KEY) || 0) < 2 * 60 * 1000 ? 'Выберите файлы или нажмите ↻ — откроется быстрая передача по Wi-Fi.'
-    : 'Сейчас перейду на быструю передачу по Wi-Fi.';
+  const near = uploading() ? tr('Закончу отправку и сам перейду на быструю передачу по Wi-Fi.')
+    : cvPicked() ? tr('Файлы для конвертера пойдут через Google Диск.')
+    : lanBad() ? tr('Страница Wi-Fi не открылась. Выключите VPN на телефоне и нажмите ↻. Пока файлы идут через Google Диск.')
+    : left || Date.now() - Number(sessionStorage.getItem(LAN_TRY_KEY) || 0) < 2 * 60 * 1000 ? tr('Выберите файлы или нажмите ↻ — откроется быстрая передача по Wi-Fi.')
+    : tr('Сейчас перейду на быструю передачу по Wi-Fi.');
   const T = {
-    check:   ['', 'Проверяю компьютер…', ''],
-    lan:     ['on', 'Компьютер рядом', 'Открываю быструю передачу по Wi-Fi…'],
-    near:    ['on', 'Компьютер рядом', near],
-    online:  ['far', 'Компьютер в сети', 'Файлы идут через Google Диск и сразу скачиваются на него.'],
-    offline: ['off', 'Компьютер не в сети', 'Файлы подождут на Google Диске, пока он не включится.'],
+    check:   ['', tr('Проверяю компьютер…'), ''],
+    lan:     ['on', tr('Компьютер рядом'), tr('Открываю быструю передачу по Wi-Fi…')],
+    near:    ['on', tr('Компьютер рядом'), near],
+    online:  ['far', tr('Компьютер в сети'), cvTab ? tr('Файлы идут через Google Диск, готовые вернутся сюда.') : tr('Файлы идут через Google Диск и сразу скачиваются на него.')],
+    offline: ['off', tr('Компьютер не в сети'), cvTab ? tr('Конвертер заработает, когда компьютер включится и на нём запустится K Drop.') : tr('Файлы подождут на Google Диске, пока он не включится.')],
   }[kind];
   $('route').style.display = '';
   $('route').className = 'status ' + T[0];
@@ -344,7 +572,7 @@ function openLan(text, send){
   if(text === undefined) text = $('txt').value.trim();
   const tail = text && text.length < 4000 ? (send ? '#send=' : '#text=') + encodeURIComponent(text) : '';
   if(tail){ localStorage.removeItem('kd_draft'); $('txt').value = ''; }
-  location.href = `${lanBase}/?via=web&dev=${DEV}&try=${t}${IOS_APP ? '&app=1' : ''}${tail}`;
+  location.href = `${lanBase}/?via=web&dev=${DEV}&try=${t}${IOS_APP ? '&app=1' : ''}&tab=${cvTab ? 'conv' : 'send'}${tail}`;
 }
 // Открылась ли страница Wi-Fi в прошлый раз: компьютер подтверждает переход в поле try.
 // Если нет (например, VPN не пускает в локальную сеть), сутки не переходим по этому адресу сами — только по кнопке ↻.
@@ -362,10 +590,10 @@ function lanBad(){
 }
 function forgetTries(){ localStorage.removeItem('kd_lan_bad'); localStorage.removeItem('kd_try'); sessionStorage.removeItem(LAN_TRY_KEY); left = false; }
 // Компьютер рядом, и ничто не мешает открыть страницу Wi-Fi по нажатию
-function lanReady(){ return (routeKind === 'near' || routeKind === 'lan') && !!lanBase && !lanBad() && !uploading(); }
+function lanReady(){ return (routeKind === 'near' || routeKind === 'lan') && !!lanBase && !lanBad() && !uploading() && !cvPicked(); }
 // Можно ли уйти на неё самим, никому не помешав
 function mayAutoLan(){
-  return !uploading() && !lanBad() && !left && !document.hidden &&
+  return !uploading() && !cvPicked() && !cvWorking() && !(cvTab && cvItems.length) && !lanBad() && !left && !document.hidden &&
     !(document.activeElement === $('txt') && $('txt').value.trim()) && Date.now() - pickerAt > 3 * 60 * 1000 &&
     Date.now() - Number(sessionStorage.getItem(LAN_TRY_KEY) || 0) > 2 * 60 * 1000;
 }
@@ -406,7 +634,7 @@ async function myPublicIp(){
   }catch(e){ return null; }
 }
 
-function uploading(){ return textBusy || outBusy() || !!document.querySelector('.q:not(.done):not(.fail)'); }
+function uploading(){ return textBusy || outBusy() || cvSending() || !!document.querySelector('.q:not(.done):not(.fail)'); }
 
 // ===== Текст и буфер обмена =====
 // С компьютера: текст приходит в файле присутствия (поля text/textVer).
@@ -420,7 +648,7 @@ function renderPcText(p){
   }
 }
 function copyPc(){
-  const done = () => toast('Скопировано');
+  const done = () => toast(tr('Скопировано'));
   if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(pcText).then(done, done);
   else {
     const a = document.createElement('textarea'); a.value = pcText; a.setAttribute('readonly',''); a.style.position='fixed'; a.style.opacity='0';
@@ -439,15 +667,15 @@ async function sendText(){
                             appProperties: { kdrop: '1', kind: 'text' } },
                           new Blob([JSON.stringify({ text, ts: Math.floor(Date.now() / 1000) })], { type: 'application/json' }));
     el.value = ''; localStorage.removeItem('kd_draft');
-    toast(pcOnline ? 'Текст будет в буфере компьютера через несколько секунд' : 'Компьютер получит текст, когда включится');
-  }catch(e){ toast('Не удалось отправить'); }
+    toast(pcOnline ? tr('Текст будет в буфере компьютера через несколько секунд') : tr('Компьютер получит текст, когда включится'));
+  }catch(e){ toast(tr('Не удалось отправить')); }
   btn.disabled = false; textBusy = false;
 }
 
 async function detectRoute(checkIp, quiet){
   const p = await readPresence();
   if(p && Array.isArray(p.stop)) p.stop.forEach(stopQueue);
-  renderPcText(p);
+  renderPcText(p); cvPresence(p);
   const fresh = p && p.ts && (Date.now() / 1000 - p.ts) < 90;
   pcOnline = !!fresh;
   if(!fresh){
@@ -502,10 +730,10 @@ async function recheck(manual){
 }
 
 async function showSend(){
-  $('login').style.display='none'; $('send').style.display=''; $('textcard').style.display='';
+  $('login').style.display='none'; $('tabs').style.display=''; $('send').style.display=''; $('textcard').style.display='';
   setRoute('check');
   sameNet = false;
-  recheck(false); loadOut();
+  recheck(false); loadOut(); cvTick();
   clearInterval(routeTimer);
   routeTimer = setInterval(() => { if(!checking) detectRoute(false); loadOut(); }, 15000);
   try{
@@ -529,10 +757,10 @@ async function lnaState(){
 lnaState();   // заранее: после ожидания Safari не дал бы открыть вкладку
 function setLocal(kind, note){
   const T = {
-    idle: ['', 'Компьютер ещё не проверен', 'Нажмите «Подключиться к компьютеру».'],
-    check: ['', 'Ищу компьютер рядом…', note || 'Если браузер спросит про доступ к локальной сети, нажмите «Разрешить».'],
-    on: ['on', 'Компьютер рядом', note || 'Открываю передачу по Wi-Fi…'],
-    off: ['off', 'Компьютер не рядом', note || 'Передача не идёт. Проверьте, что K Drop запущен, сеть Wi-Fi одна и та же, а VPN на телефоне выключен.'],
+    idle: ['', tr('Компьютер ещё не проверен'), tr('Нажмите «Подключиться к компьютеру».')],
+    check: ['', tr('Ищу компьютер рядом…'), note || tr('Если браузер спросит про доступ к локальной сети, нажмите «Разрешить».')],
+    on: ['on', tr('Компьютер рядом'), note || tr('Открываю передачу по Wi-Fi…')],
+    off: ['off', tr('Компьютер не рядом'), note || tr('Передача не идёт. Проверьте, что K Drop запущен, сеть Wi-Fi одна и та же, а VPN на телефоне выключен.')],
   }[kind];
   $('lst').className = 'status ' + T[0]; $('lst-t').textContent = T[1]; $('lst-s').textContent = T[2];
   $('lrefresh').classList.toggle('spin', kind === 'check');
@@ -571,12 +799,12 @@ async function connectLocal(only){
       location.href = localUrl(base);
       return;
     }
-    localBusy = false; setLocal('off', 'Браузеру запрещён доступ к локальной сети. Нажмите «Подключиться к компьютеру» ещё раз.');
+    localBusy = false; setLocal('off', tr('Браузеру запрещён доступ к локальной сети. Нажмите «Подключиться к компьютеру» ещё раз.'));
     return;
   }
-  localOk = null; setLocal('check', 'Открываю страницу компьютера и жду ответа…');
+  localOk = null; setLocal('check', tr('Открываю страницу компьютера и жду ответа…'));
   localWin = window.open(localUrl(bases[0]), '_blank');
-  if(!localWin && !IOS_APP){ localBusy = false; setLocal('off', 'Браузер не дал открыть вкладку. Разрешите всплывающие окна для этого сайта и попробуйте ещё раз.'); return; }
+  if(!localWin && !IOS_APP){ localBusy = false; setLocal('off', tr('Браузер не дал открыть вкладку. Разрешите всплывающие окна для этого сайта и попробуйте ещё раз.')); return; }
   if(!localWin) location.href = localUrl(bases[0]);
   for(let i = 0; i < bases.length && !localOk; i++){
     if(i && IOS_APP) break;                              // там вкладка лежит поверх, и её не видно: не трогаем
@@ -584,16 +812,16 @@ async function connectLocal(only){
     for(let end = Date.now() + 8000; !localOk && Date.now() < end; ) await sleep(200);
   }
   localBusy = false;
-  if(localOk){ setLocal('on', 'Передача по Wi-Fi открыта в соседней вкладке.'); return; }
+  if(localOk){ setLocal('on', tr('Передача по Wi-Fi открыта в соседней вкладке.')); return; }
   if(!IOS_APP) try{ localWin.close(); }catch(e){}
   if(!only) localStorage.removeItem('kd_base');          // адрес мог смениться: в следующий раз ищем по имени
-  setLocal('off', IOS_APP ? 'Связь не подтверждена. Если страница передачи не открылась, компьютер не рядом и передача не идёт.' : '');
+  setLocal('off', IOS_APP ? tr('Связь не подтверждена. Если страница передачи не открылась, компьютер не рядом и передача не идёт.') : '');
 }
 addEventListener('message', e => {
   if(!localWin || e.source !== localWin || !e.data || e.data.kdrop !== 1) return;
   localOk = true;
   if(BASE_RE.test(e.data.base)) localStorage.setItem('kd_base', e.data.base);
-  if(!localBusy) setLocal('on', 'Передача по Wi-Fi открыта в соседней вкладке.');
+  if(!localBusy) setLocal('on', tr('Передача по Wi-Fi открыта в соседней вкладке.'));
 });
 $('golocal').onclick = () => { showLocal(); connectLocal(); };
 $('lopen').onclick = $('lrefresh').onclick = () => connectLocal();
@@ -601,7 +829,7 @@ $('lback').onclick = () => { localStorage.removeItem('kd_local'); $('local').sty
 $('laddr').onsubmit = e => {
   e.preventDefault();
   const m = /^(?:http:\/\/)?([\d.]+)(?::(\d+))?\/?$/.exec($('lip').value.trim().replace(/,/g, '.')), base = m && `http://${m[1]}:${m[2] || 8080}`;
-  if(!base || !BASE_RE.test(base)){ toast('Адрес выглядит так: 192.168.1.5'); return; }
+  if(!base || !BASE_RE.test(base)){ toast(tr('Адрес выглядит так: 192.168.1.5')); return; }
   connectLocal(base);
 };
 
@@ -643,11 +871,11 @@ function stopQueue(sid){
   pending = pending.filter(p => p.sid !== sid);
   for(const p of gone) sendFailed(p);
   for(const x of [...xhrs]) if(x.kdSid === sid) x.abort();
-  showSum(); toast('На компьютере остановили приём');
+  showSum(); toast(tr('На компьютере остановили приём'));
 }
 function sendFailed(p){
   batch.bad++;
-  if(p.ui){ p.ui.el.classList.add('fail'); p.ui.st.textContent = stopped.has(p.sid) ? 'Отменено на ПК' : 'Ошибка'; }
+  if(p.ui){ p.ui.el.classList.add('fail'); p.ui.st.textContent = stopped.has(p.sid) ? tr('Отменено на ПК') : tr('Ошибка'); }
   if(p.file.kdDone) p.file.kdDone(false);
 }
 
@@ -697,12 +925,13 @@ function newTid(){
 }
 
 // ===== Конвейер отправки одного файла =====
-async function sendFile(file, ui, sid){
+async function sendFile(file, ui, sid, conv){   // conv — файл для конвертера: { id, to, q }
   const folder = await ensureFolder();
-  const tid = newTid();
+  const tid = conv ? conv.id : newTid();
   const total = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
   const meta = { transfer_id: tid, filename: file.name, total_size: file.size, chunk_size: CHUNK_SIZE,
                  total_chunks: total, sha256: '', created_at: Math.floor(Date.now() / 1000) };
+  if(conv){ meta.conv = conv.to; meta.quality = conv.q; meta.lang = RU ? 'ru' : 'en'; }
   if(file.kdDir){ meta.folder = file.kdDir; meta.batch = file.kdBatch; }
 
   // 1. Манифест — первым, чтобы компьютер сразу начал готовиться к приёму
@@ -712,14 +941,15 @@ async function sendFile(file, ui, sid){
 
   // 2. Части: по возрастанию индекса, PARALLEL одновременно — первые уходят первыми
   const progress = new Array(total).fill(0);
-  let next = 0, doneCount = 0;
+  let next = 0;
   const t0 = Date.now();
   const update = () => {
+    if(stopped.has(sid)) return;
     const sent = progress.reduce((a, b) => a + b, 0);
     const pct = file.size ? Math.floor(sent * 100 / file.size) : 100;
     const spd = sent / 1048576 / Math.max((Date.now() - t0) / 1000, 0.1);
     ui.bar.style.width = pct + '%';
-    ui.st.textContent = `${doneCount}/${total} · ${pct}% · ${spd.toFixed(1)} МБ/с`;
+    ui.st.textContent = (ui.pre || '') + pct + '% · ' + spd.toFixed(1) + tr(' МБ/с') + eta(file.size - sent, spd);
   };
   async function worker(){
     while(next < total){
@@ -730,7 +960,7 @@ async function sendFile(file, ui, sid){
                               mimeType: 'application/octet-stream',
                               appProperties: { kdrop: '1', tid, sid, kind: 'part', idx: String(i), sha256: sha } },
                             blob, b => { progress[i] = b; update(); });
-      progress[i] = blob.size; doneCount++; update();
+      progress[i] = blob.size; update();
     }
   }
   await Promise.all(Array.from({ length: Math.min(PARALLEL, total) }, worker));
@@ -768,12 +998,12 @@ function renderOut(){
   $('outcard').style.display = outs.size ? '' : 'none';
   for(const o of outs.values()){
     const el = document.createElement('div'); el.className = 'o';
-    el.innerHTML = '<div class="q-top"><span class="q-name"></span><span class="q-st"></span></div><div class="o-row"><button class="btn sec"></button><button class="o-x" aria-label="Убрать">✕</button></div>';
+    el.innerHTML = '<div class="q-top"><span class="q-name"></span><span class="q-st"></span></div><div class="o-row"><button class="btn sec"></button><button class="o-x" aria-label="' + tr('Убрать') + '">✕</button></div>';
     el.querySelector('.q-name').textContent = o.name;
     o.st = el.querySelector('.q-st');
     const b = el.querySelector('.btn'), big = o.size > OUT_BIG;
-    o.st.textContent = o.state === 'load' ? o.pct + '%' : o.state === 'saved' ? '✓ сохранён' : o.state === 'fail' ? 'ошибка' : fmt(o.size);
-    b.textContent = big ? 'Открыть в Google Диске' : o.state === 'load' ? 'Скачиваю…' : o.state === 'ready' ? 'Сохранить' : o.state === 'saved' ? 'Сохранить ещё раз' : o.state === 'fail' ? 'Повторить' : 'Скачать';
+    o.st.textContent = o.state === 'load' ? o.pct + '%' : o.state === 'saved' ? tr('✓ сохранён') : o.state === 'fail' ? tr('ошибка') : fmt(o.size);
+    b.textContent = big ? tr('Открыть в Google Диске') : o.state === 'load' ? tr('Скачиваю…') : o.state === 'ready' ? tr('Сохранить') : o.state === 'saved' ? tr('Сохранить ещё раз') : o.state === 'fail' ? tr('Повторить') : tr('Скачать');
     if(o.state === 'ready') b.classList.remove('sec');
     b.disabled = o.state === 'load';
     b.onclick = () => big ? window.open('https://drive.google.com/file/d/' + o.id + '/view', '_blank') : o.blob ? outSave([o]) : outGet(o);
@@ -785,7 +1015,7 @@ function renderOut(){
   const all = $('outall'), busy = small.some(o => o.state === 'load');
   all.style.display = small.length > 1 && small.reduce((a, o) => a + o.size, 0) <= OUT_BIG ? '' : 'none';
   all.disabled = busy;
-  all.textContent = busy ? 'Скачиваю…' : left.length ? 'Скачать все (' + left.length + ')' : 'Сохранить все (' + ready.length + ')';
+  all.textContent = busy ? tr('Скачиваю…') : left.length ? tr('Скачать все (') + left.length + ')' : tr('Сохранить все (') + ready.length + ')';
 }
 async function outGet(o){
   if(o.state === 'load') return;
@@ -838,7 +1068,7 @@ async function outAll(){
 async function outDelete(o){
   if(o.state === 'load') return;
   outs.delete(o.id); renderOut();
-  try{ await api('DELETE', 'https://www.googleapis.com/drive/v3/files/' + o.id); }catch(e){ toast('Не удалось удалить с Диска'); }
+  try{ await api('DELETE', 'https://www.googleapis.com/drive/v3/files/' + o.id); }catch(e){ toast(tr('Не удалось удалить с Диска')); }
 }
 
 // Маленькие файлы (в одну часть) уходят по FILES_PARALLEL сразу, большие — по одному: им нужен весь канал.
@@ -846,7 +1076,7 @@ async function outDelete(o){
 let pending = [], pumping = false, batch = { ok: 0, bad: 0, total: 0 };
 function fileRow(f){
   const q = document.createElement('div'); q.className = 'q';
-  q.innerHTML = '<div class="q-top"><span class="q-name"></span><span class="q-st">ожидание</span></div><div class="bar"><div></div></div>';
+  q.innerHTML = '<div class="q-top"><span class="q-name"></span><span class="q-st">' + tr('ожидание') + '</span></div><div class="bar"><div></div></div>';
   q.querySelector('.q-name').textContent = f.name;
   $('queue').appendChild(q);
   return { el: q, st: q.querySelector('.q-st'), bar: q.querySelector('.bar div') };
@@ -865,7 +1095,7 @@ function sendAll(files, folder){
 }
 function showSum(){
   $('sum').style.display = batch.total > 1 ? 'block' : 'none';
-  $('sum').textContent = `Отправлено ${batch.ok} из ${batch.total}` + (batch.bad ? ` · ошибок: ${batch.bad}` : '');
+  $('sum').textContent = tr('Отправлено ') + batch.ok + tr(' из ') + batch.total + (batch.bad ? tr(' · ошибок: ') + batch.bad : '');
 }
 async function sendOne(p){
   if(!p.ui) p.ui = fileRow(p.file);
@@ -890,7 +1120,7 @@ async function pump(){
     if(big) await sendOne(big);
   }
   pumping = false; clearInterval(watch);
-  toast(!batch.bad ? (batch.ok === 1 ? 'Файл отправлен' : 'Отправлено файлов: ' + batch.ok) : `Отправлено ${batch.ok} из ${batch.total}`);
+  toast(!batch.bad ? (batch.ok === 1 ? tr('Файл отправлен') : tr('Отправлено файлов: ') + batch.ok) : tr('Отправлено ') + batch.ok + tr(' из ') + batch.total);
 }
 
 $('fi').addEventListener('change', function(){ const f = Array.from(this.files); this.value = ''; sendAll(f); });
@@ -905,7 +1135,7 @@ dz.addEventListener('drop', e => sendAll(Array.from(e.dataTransfer.files)));
 const iosVer = /(?:iPhone|iPad|iPod).* OS (\d+)_(\d+)/.exec(navigator.userAgent);
 const canDir = 'webkitdirectory' in $('fd') && !(iosVer && (+iosVer[1] < 18 || (+iosVer[1] === 18 && +iosVer[2] < 4)));
 $('pickdir').onclick = () => {
-  if(!canDir){ toast(iosVer ? 'Для папок нужна iOS 18.4 или новее' : 'Обновите браузер: он не умеет папки'); return; }
+  if(!canDir){ toast(iosVer ? tr('Для папок нужна iOS 18.4 или новее') : tr('Обновите браузер: он не умеет папки')); return; }
   if(lanReady()){ openLan(); return; }
   pickerAt = Date.now();
   $('fd').click();
@@ -913,7 +1143,7 @@ $('pickdir').onclick = () => {
 $('fd').addEventListener('change', function(){
   const files = Array.from(this.files).filter(f => !/^(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(f.name));
   this.value = '';
-  if(!files.length){ toast('В папке нет файлов'); return; }
+  if(!files.length){ toast(tr('В папке нет файлов')); return; }
   const groups = new Map(), plain = [];
   const batch = Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b => b.toString(16).padStart(2, '0')).join('');
   for(const f of files){
@@ -930,11 +1160,11 @@ $('fd').addEventListener('change', function(){
 function folderRow(name, list){
   const q = document.createElement('div'); q.className = 'q';
   q.innerHTML = '<div class="q-top"><span class="q-name"></span><span class="q-st"></span></div><div class="bar"><div></div></div>';
-  q.querySelector('.q-name').textContent = 'Папка «' + name + '»';
+  q.querySelector('.q-name').textContent = tr('Папка «') + name + tr('»');
   $('queue').appendChild(q);
   let ok = 0, bad = 0;
   const show = () => {
-    q.querySelector('.q-st').textContent = ok + ' из ' + list.length + (bad ? ' · ошибок: ' + bad : '');
+    q.querySelector('.q-st').textContent = ok + tr(' из ') + list.length + (bad ? tr(' · ошибок: ') + bad : '');
     q.querySelector('.bar div').style.width = Math.floor((ok + bad) * 100 / list.length) + '%';
     if(ok + bad === list.length) q.classList.add(bad ? 'fail' : 'done');
   };
@@ -942,12 +1172,293 @@ function folderRow(name, list){
   show();
 }
 
+// ===== Конвертер: обмен с компьютером через Google Диск =====
+// Туда — обычная передача, в манифесте которой записан формат; ход работы — в файле присутствия (поле conv);
+// готовый файл компьютер кладёт на Диск с метками kdconv=1 и cid=<номер>. Файл kdconvx_<номер> просит компьютер всё забыть.
+let cvOld = false;   // на компьютере K Drop без конвертера для телефона
+function cvPresence(p){ cvOld = !!p && !!p.ts && !Array.isArray(p.conv); if(p && 'office' in p) cvOffice = p.office; }
+const CvNet = {
+  wifi: false, ready: () => $('tabs').style.display !== 'none' && tokenValid(), every: 5000, patience: 15 * 60 * 1000,
+  newId: newTid,
+  why: () => !pcOnline ? tr('Компьютер не в сети') : cvOld ? tr('Обновите K Drop на компьютере') : '',
+  tab(){ if(routeKind) setRoute(routeKind); },
+  picked(){ pickerAt = 0; if(routeKind === 'lan'){ clearTimeout(lanTimer); routeKind = 'near'; } },
+  label: it => { const o = it.o || {}; return o.size > OUT_BIG ? tr('Открыть в Google Диске') : o.state === 'load' ? tr('Скачиваю…') : o.state === 'ready' ? tr('Сохранить') : o.state === 'saved' ? tr('Сохранить ещё раз') : tr('Скачать'); },
+  view: () => '',
+  async get(it){
+    const o = it.o;
+    if(!o || o.state === 'load') return;
+    if(o.size > OUT_BIG){ window.open('https://drive.google.com/file/d/' + o.id + '/view', '_blank'); return; }
+    if(o.blob) await outSave([o]);
+    else { o.st = it.ui.st; const w = outGet(o); cvShowAll(); await w; if(o.state === 'fail'){ o.state = 'new'; toast(tr('Не удалось скачать')); } }
+    cvShowAll();
+  },
+  async drop(it, id){
+    if(it.o) api('DELETE', 'https://www.googleapis.com/drive/v3/files/' + it.o.id).catch(() => {});
+    it.o = null;
+    try{ await api('POST', 'https://www.googleapis.com/drive/v3/files?fields=id', JSON.stringify({ name: 'kdconvx_' + id, parents: [await ensureFolder()], mimeType: 'application/json',
+      appProperties: { kdrop: '1', kind: 'convx' } }), { 'Content-Type': 'application/json' }); }catch(e){}
+  },
+  abort(it, id){ const sid = 'q' + id.slice(2); stopped.add(sid); for(const x of [...xhrs]) if(x.kdSid === sid) x.abort(); },
+  async poll(ids){
+    const p = await readPresence(), online = !!p && !!p.ts && Date.now() / 1000 - p.ts < 90;
+    cvPresence(p);
+    if(p && Array.isArray(p.stop)) p.stop.forEach(stopQueue);
+    pcOnline = online;
+    let files = null;
+    if(cvItems.some(i => i.st === 'pc')) try{
+      const q = encodeURIComponent("appProperties has { key='kdconv' and value='1' } and trashed=false");
+      const r = await api('GET', `https://www.googleapis.com/drive/v3/files?spaces=drive&pageSize=100&orderBy=createdTime%20desc&fields=files(id,name,size,mimeType,appProperties)&q=${q}`);
+      if(r.ok) files = ((await r.json()).files || []).map(f => ({ id: f.id, cid: (f.appProperties || {}).cid, name: f.name.replace(/^out_/, ''), size: Number(f.size || 0), type: f.mimeType || '', state: 'new', pct: 0 }));
+    }catch(e){}
+    return { online, office: p ? p.office : null, jobs: (p && p.conv) || [], files };
+  },
+  async send(it, id){
+    const sid = 'q' + id.slice(2);
+    try{ await sendFile(it.file, it.ui, sid, { id, to: it.to, q: cvHasQ(it) ? it.q : 0 }); }
+    catch(e){ throw new Error(stopped.has(sid) ? tr('Отменено на ПК') : tr('Не удалось отправить')); }
+  }
+};
+
+// ===== Конвертер =====
+// Файл уходит на компьютер, он конвертирует и отдаёт готовый. Этот блок одинаков на сайте и на странице Wi-Fi,
+// разница только в CvNet выше: чем отправить, где узнать состояние и откуда скачать.
+const CV_EXT = { text: 'docx odt doc rtf txt', pdf: 'pdf', slides: 'pptx ppt odp', table: 'xlsx xls ods csv',
+  audio: 'mp3 wav ogg m4a flac aac wma opus aiff aif amr', video: 'mp4 mov m4v 3gp mkv avi webm wmv mpg mpeg flv',
+  gif: 'gif', photo: 'jpg png webp heic', archive: '7z rar tar tgz' };
+const CV_TO = { text: 'pdf docx odt txt', pdf: 'docx odt txt', slides: 'pdf pptx ppt odp', table: 'xlsx xls ods csv pdf',
+  audio: 'mp3 wav ogg m4a flac', video: 'mp4 mp3 wav mov gif', gif: 'mp4 mov', photo: 'jpg png webp pdf', archive: 'zip' };
+const CV_TITLE = { docx: 'DOCX — документ Word', odt: 'ODT — документ LibreOffice', txt: 'TXT — только текст', pptx: 'PPTX — PowerPoint',
+  ppt: 'PPT — старый PowerPoint', odp: 'ODP — презентация LibreOffice', xlsx: 'XLSX — Excel', xls: 'XLS — старый Excel',
+  ods: 'ODS — таблица LibreOffice', csv: 'CSV — простая таблица', mp3: 'MP3 — звук', wav: 'WAV — звук без сжатия', ogg: 'OGG — звук',
+  m4a: 'M4A — звук для Apple', flac: 'FLAC — звук без потерь', mp4: 'MP4 — видео', mov: 'MOV — видео для Apple', gif: 'GIF — анимация, до 60 секунд' };
+const CV_KEEP = 24 * 3600 * 1000;
+// st: new — выбран, wait — ждёт отправки, up — отправляется, pc — на компьютере, ready — готов, fail — ошибка
+let cvItems = [], cvTab = false, cvPumping = false, cvPolling = false, cvOffice = null, cvOffline = false;
+
+function cvType(name){
+  let ext = (/\.([^.]+)$/.exec(name) || ['', ''])[1].toLowerCase();
+  if(/^(jpeg|jpe|jfif)$/.test(ext)) ext = 'jpg'; else if(ext === 'heif') ext = 'heic';
+  if(/.\.tar\.\w{1,3}$/i.test(name)) return ['archive', ext];
+  for(const k in CV_EXT) if(CV_EXT[k].split(' ').includes(ext)) return [k, ext];
+  return ['', ext];
+}
+function cvTargets(it){
+  const v = CV_TO[it.kind].split(' ').filter(t => t !== it.ext);
+  if(it.kind === 'video' && (it.ext === 'mp4' || it.ext === 'mov')) v.push(it.ext);   // то же самое, но меньше
+  return v;
+}
+const cvHasQ = it => (it.kind === 'video' || it.kind === 'gif') && (it.to === 'mp4' || it.to === 'mov');
+const cvQs = it => [2160, 1440, 1080, 720, 480, 360, 240].filter(q => q < Math.min(it.w || 0, it.h || 0));   // больше, чем в самом видео, не предлагаем
+const cvIdle = it => !!it.file && (it.st === 'new' || it.st === 'fail');
+const cvSending = () => cvItems.some(i => i.st === 'wait' || i.st === 'up' || (i.o && (i.o.state === 'load' || (i.o.state === 'ready' && Date.now() - i.o.at < 10 * 60 * 1000))));
+const cvPicked = () => cvItems.some(i => i.st === 'new');
+const cvWorking = () => cvItems.some(i => i.st === 'wait' || i.st === 'up' || i.st === 'pc');
+// Почему этот файл сейчас не получится
+function cvWhy(it){
+  if(it.kind === 'video' && it.to === 'gif' && it.sec > 60.5) return tr('Видео длиннее 60 секунд — GIF не сделать');
+  if(cvOffice === false && (['text', 'slides', 'table'].includes(it.kind) || (it.kind === 'pdf' && it.to === 'odt'))) return tr('Для этого на компьютере нужна бесплатная программа LibreOffice');
+  return '';
+}
+
+function cvSave(){
+  const v = cvItems.filter(i => i.st === 'pc' || i.st === 'ready').map(i => ({ id: i.id, name: i.name, size: i.size, kind: i.kind, ext: i.ext, to: i.to, q: i.q, st: i.st, at: i.at,
+    out: i.out, outSize: i.outSize, o: i.o && { id: i.o.id, name: i.o.name, size: i.o.size, type: i.o.type, state: 'new', pct: 0 } }));
+  localStorage.setItem('kd_cv', JSON.stringify(v));
+}
+function cvRow(it){
+  const r = document.createElement('div'); r.className = 'cv';
+  r.innerHTML = '<div class="cv-h"><div class="cv-e"></div><div class="cv-i"><div class="cv-n"></div><div class="cv-s"></div></div><button class="cv-x">✕</button></div>' +
+    '<div class="cv-r"><select class="cv-to"></select><select class="cv-q"></select></div><button class="cv-all"></button><div class="bar"><div></div></div><button class="btn cv-act"></button>';
+  const e = c => r.querySelector(c);
+  it.ui = { row: r, st: e('.cv-s'), bar: e('.bar div'), pre: tr('Отправляю на компьютер · '), to: e('.cv-to'), q: e('.cv-q'), all: e('.cv-all'), act: e('.cv-act'), ext: e('.cv-e') };
+  e('.cv-n').textContent = it.name;
+  it.ui.ext.textContent = (it.ext || 'file').slice(0, 4);
+  e('.cv-x').setAttribute('aria-label', tr('Убрать'));
+  e('.cv-x').onclick = () => cvRemove(it);
+  it.ui.to.setAttribute('aria-label', tr('Формат')); it.ui.q.setAttribute('aria-label', tr('Качество'));
+  for(const t of cvTargets(it)) it.ui.to.add(new Option(tr(CV_TITLE[t] || t.toUpperCase()), t));
+  it.ui.to.value = it.to;
+  const edit = () => { it.st = 'new'; it.err = ''; cvShowAll(); };
+  it.ui.to.onchange = () => { it.to = it.ui.to.value; edit(); };
+  it.ui.q.onchange = () => { it.q = +it.ui.q.value; edit(); };
+  it.ui.all.onclick = () => {
+    for(const o of cvAlike(it)) if(cvTargets(o).includes(it.to)){ o.to = o.ui.to.value = it.to; o.q = cvQs(o).includes(it.q) ? it.q : 0; o.st = 'new'; o.err = ''; }
+    cvShowAll();
+  };
+  it.ui.act.onclick = () => { if(it.st === 'ready') CvNet.get(it); else if(it.st === 'fail'){ it.st = 'new'; cvGo([it]); } };
+  $('cvlist').appendChild(r);
+  cvFillQ(it);
+}
+function cvFillQ(it){
+  const s = it.ui.q, qs = cvQs(it), side = Math.min(it.w || 0, it.h || 0);
+  s.textContent = '';
+  s.add(new Option(tr('Как у исходного') + (side ? ' · ' + side + 'p' : ''), 0));
+  for(const q of it.q && !qs.includes(it.q) ? [it.q, ...qs] : qs) s.add(new Option(q + 'p', q));
+  s.value = it.q;
+}
+const cvAlike = it => cvItems.filter(o => o !== it && cvIdle(o) && o.kind === it.kind);
+function cvShow(it){
+  const u = it.ui, idle = cvIdle(it), job = it.job || {}, why = it.st === 'new' ? cvWhy(it) : '';
+  u.to.disabled = u.q.disabled = !idle;
+  if(u.q.value !== String(it.q)) u.q.value = it.q;
+  u.q.style.display = cvHasQ(it) ? '' : 'none';
+  const n = idle ? cvAlike(it).filter(o => o.to !== it.to || (cvHasQ(it) && o.q !== it.q)).length : 0;
+  u.all.style.display = n && it.st === 'new' ? '' : 'none';
+  u.all.textContent = tr('Для всех похожих (') + (cvAlike(it).length + 1) + ')';
+  u.row.classList.toggle('bad', it.st === 'fail' || !!why);
+  u.row.classList.toggle('ok', it.st === 'ready');
+  u.bar.parentNode.style.display = it.st === 'up' || it.st === 'pc' ? '' : 'none';
+  if(it.st === 'new') u.st.textContent = why || fmt(it.size);
+  else if(it.st === 'wait') u.st.textContent = tr('ждёт отправки');
+  else if(it.st === 'pc'){
+    u.st.textContent = cvOffline ? tr('Нет связи с компьютером — жду, когда он вернётся') : job.st === 'recv' ? tr('компьютер принимает файл…') : job.st === 'queue' ? tr('в очереди на компьютере')
+      : job.st === 'run' ? tr('конвертируется…') + (job.pct >= 0 ? ' ' + job.pct + '%' : '') : job.st === 'send' || job.st === 'ready' ? tr('готов, загружается на Google Диск…') : tr('жду компьютер…');
+    u.bar.style.width = job.st === 'run' && job.pct > 0 ? job.pct + '%' : job.st === 'send' || job.st === 'ready' ? '100%' : '0';
+  }
+  else if(it.st === 'ready') u.st.textContent = it.o && it.o.state === 'load' ? it.o.pct + '%' : '✓ ' + it.out + ' · ' + fmt(it.outSize);
+  else if(it.st === 'fail') u.st.textContent = it.err;
+  const act = it.st === 'ready' ? CvNet.label(it) : it.st === 'fail' && it.file ? tr('Повторить') : '';
+  u.act.style.display = act ? '' : 'none'; u.act.textContent = act;
+  u.act.disabled = !!(it.o && it.o.state === 'load');
+  u.act.classList.toggle('sec', it.st === 'fail' || !!(it.o && it.o.state === 'saved'));
+  const url = it.st === 'ready' && /\.(png|jpe?g|webp|gif)$/i.test(it.out) && it.outSize < 15 * 1048576 ? CvNet.view(it) : '';
+  if(url && !u.ext.firstElementChild){
+    const im = new Image(); im.alt = ''; im.src = url; u.ext.textContent = ''; u.ext.appendChild(im); u.ext.style.cursor = 'pointer';
+    u.ext.onclick = () => { $('vimg').src = url; $('view').style.display = 'flex'; };
+  } else if(!url && u.ext.firstElementChild){ u.ext.textContent = it.ext.slice(0, 4); u.ext.onclick = null; }
+}
+function cvShowAll(){
+  for(const i of cvItems) cvShow(i);
+  const busy = cvWorking(), go = $('cvgo'), n = cvItems.filter(i => i.st === 'new').length;
+  go.style.display = busy || n ? '' : 'none';
+  go.textContent = busy ? tr('Остановить') : tr('Конвертировать') + (n > 1 ? ' (' + n + ')' : '');
+  go.classList.toggle('sec', busy);
+  go.disabled = !busy && !cvItems.some(i => i.st === 'new' && !cvWhy(i));
+}
+
+// Размер и длина видео: по ним видно, какие качества возможны и выйдет ли GIF
+function cvProbe(it){
+  return new Promise(res => {
+    const gif = it.kind === 'gif', v = gif ? new Image() : document.createElement('video'), url = URL.createObjectURL(it.file);
+    const end = () => { clearTimeout(t); v.onload = v.onerror = v.onloadedmetadata = null; v.removeAttribute('src'); if(!gif) v.load(); URL.revokeObjectURL(url); res(); };
+    const t = setTimeout(end, 8000);
+    v.onerror = end;
+    v.onload = () => { it.w = v.naturalWidth; it.h = v.naturalHeight; end(); };
+    v.onloadedmetadata = () => { it.w = v.videoWidth; it.h = v.videoHeight; it.sec = isFinite(v.duration) ? v.duration : 0; end(); };
+    if(!gif){ v.preload = 'metadata'; v.muted = true; v.playsInline = true; }
+    v.src = url;
+  });
+}
+async function cvAdd(files){
+  const added = [], bad = [];
+  for(const file of files){
+    const [kind, ext] = cvType(file.name);
+    if(!kind){ bad.push(file.name); continue; }
+    const it = { file, name: file.name, size: file.size, kind, ext, q: 0, st: 'new', err: '' };
+    it.to = cvTargets(it)[0];
+    cvItems.push(it); cvRow(it); added.push(it);
+  }
+  cvShowAll();
+  if(bad.length) toast(bad.length === 1 ? tr('Такой файл не конвертируется: ') + bad[0].slice(-18) : tr('Не конвертируются файлы: ') + bad.length);
+  cvTick();
+  for(const it of added) if((it.kind === 'video' || it.kind === 'gif')){ await cvProbe(it); if(cvItems.includes(it)){ cvFillQ(it); cvShowAll(); } }
+}
+
+function cvGo(only){
+  const why = CvNet.why();
+  if(why){ toast(why); cvShowAll(); return; }
+  for(const it of only || cvItems) if(it.st === 'new' && !cvWhy(it)) it.st = 'wait';
+  cvShowAll(); cvPump();
+}
+async function cvPump(){
+  if(cvPumping) return;
+  cvPumping = true;
+  for(let it; (it = cvItems.find(i => i.st === 'wait')); ){
+    const id = it.id = CvNet.newId();
+    it.st = 'up'; it.err = ''; it.job = null; it.gone = 0; it.o = null; it.ui.bar.style.width = '0'; it.ui.st.textContent = it.ui.pre + '0%';
+    cvShowAll();
+    let err = '';
+    try{ await CvNet.send(it, id); }catch(e){ err = e.message || tr('Ошибка'); }
+    if(it.id !== id || it.st !== 'up') continue;           // остановили или убрали, пока отправлялся
+    if(err){ it.st = 'fail'; it.err = err; CvNet.drop(it, id); } else { it.st = 'pc'; it.at = Date.now(); }
+    cvSave(); cvShowAll(); cvTick();
+  }
+  cvPumping = false;
+}
+function cvHalt(it){   // забыть задание здесь и на компьютере
+  const id = it.id, sent = it.st === 'up' || it.st === 'pc' || it.st === 'ready';
+  if(it.st === 'up') CvNet.abort(it, id);
+  it.id = ''; it.job = null;
+  if(sent) CvNet.drop(it, id);
+}
+function cvStop(){
+  for(const it of [...cvItems]) if(it.st === 'wait' || it.st === 'up' || it.st === 'pc'){
+    cvHalt(it);
+    if(it.file) it.st = 'new'; else cvForget(it);
+  }
+  cvSave(); cvShowAll();
+}
+function cvForget(it){ cvItems = cvItems.filter(i => i !== it); it.ui.row.remove(); }
+function cvRemove(it){ cvHalt(it); it.st = 'gone'; cvForget(it); cvSave(); cvShowAll(); }
+
+async function cvTick(){
+  if(cvPolling || !CvNet.ready() || document.hidden || !(cvTab || cvItems.some(i => i.st === 'pc'))) return;
+  cvPolling = true;
+  try{
+    const asked = cvItems.filter(i => i.st === 'pc' || i.st === 'ready').map(i => [i, i.id]);
+    const r = await CvNet.poll(asked.map(a => a[1]));
+    cvOffline = !r.online;
+    if(r.online) cvOffice = r.office;
+    for(const [it, id] of asked){
+      if(it.id !== id) continue;
+      const job = r.jobs && r.jobs.find(j => j.id === id), file = r.files && r.files.find(f => f.cid === id);
+      if(it.st === 'ready'){
+        if(CvNet.wifi && r.online && !job && ++it.gone > 1){ it.st = 'fail'; it.err = tr('Готовый файл уже удалён с компьютера'); }
+        continue;
+      }
+      if(file){ it.o = file; it.st = 'ready'; it.out = file.name; it.outSize = file.size; }
+      else if(job){
+        it.gone = 0; it.job = job;
+        if(job.st === 'fail'){ it.st = 'fail'; it.err = job.err || tr('Ошибка'); }
+        else if(job.st === 'ready' && CvNet.wifi){ it.st = 'ready'; it.out = job.name; it.outSize = job.size; }
+      }
+      else if(r.online){ it.job = null; if(++it.gone > 1 && Date.now() - it.at > CvNet.patience){ it.st = 'fail'; it.err = tr('Компьютер не получил файл — попробуйте ещё раз'); } }
+    }
+    cvSave(); cvShowAll();
+  }catch(e){}
+  cvPolling = false;
+}
+
+function showTab(conv){
+  cvTab = conv;
+  sessionStorage.setItem('kd_tab', conv ? 'conv' : 'send');
+  $('tab-send').style.display = conv ? 'none' : ''; $('tab-conv').style.display = conv ? '' : 'none';
+  $('tb-send').classList.toggle('on', !conv); $('tb-conv').classList.toggle('on', conv);
+  CvNet.tab();
+  cvTick();
+}
+$('tb-send').onclick = () => showTab(false);
+$('tb-conv').onclick = () => showTab(true);
+$('cvgo').onclick = () => cvWorking() ? cvStop() : cvGo();
+$('cvf').addEventListener('change', function(){ const f = Array.from(this.files); this.value = ''; CvNet.picked(); cvAdd(f); });
+for(const ev of ['dragenter', 'dragover', 'dragleave', 'drop']) $('cvdz').addEventListener(ev, e => {
+  e.preventDefault(); $('cvdz').classList.toggle('hover', ev === 'dragenter' || ev === 'dragover');
+  if(ev === 'drop') cvAdd(Array.from(e.dataTransfer.files));
+});
+// Отправленное раньше: страницу могли закрыть, пока компьютер работал
+try{ for(const i of JSON.parse(localStorage.getItem('kd_cv')) || []) if(Date.now() - i.at < CV_KEEP && CV_TO[i.kind]){ i.gone = 0; cvItems.push(i); cvRow(i); } }catch(e){}
+cvShowAll();
+showTab(/[?&]tab=conv/.test(location.search) || (!/[?&]tab=/.test(location.search) && sessionStorage.getItem('kd_tab') === 'conv'));
+setInterval(cvTick, CvNet.every);
+
 window.addEventListener('beforeunload', e => { if(uploading()){ e.preventDefault(); e.returnValue=''; } });
 
 // Компьютер рядом — выбор файлов сразу на странице Wi-Fi, а не через Диск
 dz.addEventListener('click', e => { if(lanReady()){ e.preventDefault(); openLan(); } else pickerAt = Date.now(); });
-for(const id of ['fi', 'fd']) $(id).addEventListener('cancel', () => { pickerAt = 0; });
-$('refresh').onclick = () => { if(uploading()) toast('Дождитесь конца отправки'); else recheck(true); };
+$('cvdz').addEventListener('click', e => { if(lanReady()){ e.preventDefault(); openLan(); } else pickerAt = Date.now(); });
+for(const id of ['fi', 'fd', 'cvf']) $(id).addEventListener('cancel', () => { pickerAt = 0; });
+$('refresh').onclick = () => { if(uploading()) toast(tr('Дождитесь конца отправки')); else recheck(true); };
 addEventListener('pointerdown', () => { left = false; }, true);
 // Вернулись к странице или сменили сеть — проверяем заново
 const again = () => { if(!document.hidden && $('send').style.display !== 'none' && Date.now() - checkedAt > 20000) recheck(false); };
@@ -963,7 +1474,7 @@ if(/[?&](stay|lost)=1/.test(location.search)){   // страница Wi-Fi по�
 }
 // Подсказка про экран «Домой» внизу страницы; внутри приложения со значка она не нужна
 if(navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) $('tip-home').style.display = 'none';
-else if(/Android/i.test(navigator.userAgent)) $('tip-how').textContent = '(⋮ → «Добавить на главный экран»)';
+else if(/Android/i.test(navigator.userAgent)) $('tip-how').textContent = tr('(⋮ → «Добавить на главный экран»)');
 ['kd_hello', 'kd_os'].forEach(k => localStorage.removeItem(k));   // остались от прежнего приветствия
 
 (function start(){
@@ -975,8 +1486,8 @@ else if(/Android/i.test(navigator.userAgent)) $('tip-how').textContent = '(⋮ �
     lnaState().then(st => { if(st === 'granted') connectLocal(); });   // иначе нужна вкладка, а её можно открыть только по нажатию
     return;
   }
-  if(back === 'fail') toast('Вход не выполнен');
-  if(back === 'again') toast('Google просит войти ещё раз');
+  if(back === 'fail') toast(tr('Вход не выполнен'));
+  if(back === 'again') toast(tr('Google просит войти ещё раз'));
   if(back) return;                                          // Google не дал ключ — ждём нажатия кнопки
   if(trySilent()) return;
   if(localStorage.getItem('kd_in') === '1' && !navigator.onLine) window.addEventListener('online', () => trySilent(), { once: true });
